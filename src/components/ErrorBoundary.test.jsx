@@ -35,6 +35,30 @@ describe('ErrorBoundary Component Tests', () => {
     expect(screen.getByText('Work History Error')).toBeInTheDocument();
     expect(screen.getByText('Test crash in child component')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Reload View/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Return Home/i })).toBeInTheDocument();
+
+    consoleSpy.mockRestore();
+  });
+
+  it('resets automatically when resetKey changes during route navigation', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { rerender } = render(
+      <ErrorBoundary resetKey="tab-a" title="Route Error">
+        <ProblemChild shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByTestId('error-boundary-fallback')).toBeInTheDocument();
+
+    rerender(
+      <ErrorBoundary resetKey="tab-b" title="Route Error">
+        <ProblemChild shouldThrow={false} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.queryByTestId('error-boundary-fallback')).not.toBeInTheDocument();
+    expect(screen.getByText('Safe child content')).toBeInTheDocument();
 
     consoleSpy.mockRestore();
   });

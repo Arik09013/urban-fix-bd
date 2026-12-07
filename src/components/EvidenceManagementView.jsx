@@ -1,40 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Icon from './Icon';
 import InteractiveBeforeAfter from './InteractiveBeforeAfter';
 import { api } from '../lib/api';
+import { formatLocation } from '../lib/formatters';
+import { ErrorBanner } from './StateFeedback';
 
-export const formatLocation = (loc) => {
-  if (!loc) return 'Location pending';
-  if (typeof loc === 'string') {
-    const trimmed = loc.trim();
-    return trimmed || 'Location pending';
-  }
-  if (typeof loc === 'object') {
-    if (typeof loc.area === 'string' && loc.area.trim()) {
-      return loc.area.trim();
-    }
-    if (typeof loc.address === 'string' && loc.address.trim()) {
-      return loc.address.trim();
-    }
-    if (typeof loc.name === 'string' && loc.name.trim()) {
-      return loc.name.trim();
-    }
-
-    const lat = loc.latitude !== undefined ? loc.latitude : loc.lat;
-    const lng = loc.longitude !== undefined ? loc.longitude : loc.lng;
-
-    if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {
-      const numLat = Number(lat);
-      const numLng = Number(lng);
-      if (Number.isFinite(numLat) && Number.isFinite(numLng)) {
-        return `${numLat}, ${numLng}`;
-      }
-    }
-
-    return 'Location pending';
-  }
-  return String(loc);
-};
+export { formatLocation };
 
 export default function EvidenceManagementView({
   lang = 'en',
@@ -44,8 +15,12 @@ export default function EvidenceManagementView({
 }) {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState('');
   const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const requestSeqRef = useRef(0);
+  const showToastRef = useRef(showToast);
+  useEffect(() => { showToastRef.current = showToast; }, [showToast]);
 
   // Edit Note Modal
   const [isEditingNote, setIsEditingNote] = useState(false);
@@ -59,11 +34,14 @@ export default function EvidenceManagementView({
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
 
   const fetchEvidenceList = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
+    setFetchError('');
     try {
       // Use work-history with limit 50 to get authority items with evidence
       const res = await api('/operations/work-history?limit=50');
-      const rawItems = res.items || [];
+      if (seq !== requestSeqRef.current) return;
+      const rawItems = Array.isArray(res?.items) ? res.items : [];
       const normalizedItems = rawItems.map((item) => ({
         ...item,
         id: item.complaint_id || item.id,
@@ -86,9 +64,14 @@ export default function EvidenceManagementView({
         setSelectedComplaint(null);
       }
     } catch (err) {
-      showToast(err.message || 'Failed to fetch evidence records.');
+      if (seq !== requestSeqRef.current) return;
+      const msg = err.message || 'Failed to fetch evidence records.';
+      setFetchError(msg);
+      showToastRef.current(msg);
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -220,6 +203,13 @@ export default function EvidenceManagementView({
       </div>
 
       {/* MAIN TWO-COLUMN WORKBENCH */}
+      {fetchError && (
+        <ErrorBanner
+          title={lang === 'bn' ? 'প্রমাণ তালিকা লোড করা যায়নি' : 'Could not load evidence records'}
+          message={fetchError}
+          onRetry={fetchEvidenceList}
+        />
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
         {/* LEFT COLUMN: LIST OF COMPLAINTS WITH EVIDENCE */}
         <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm space-y-3">

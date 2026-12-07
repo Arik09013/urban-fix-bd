@@ -452,14 +452,107 @@ describe('Complaint Flow & AI Suggestion UX', () => {
       expect(screen.getByText('CP-CCC-202')).toBeInTheDocument();
       expect(screen.queryByText('CP-DNCC-101')).not.toBeInTheDocument();
 
-      // 6. Test Log Out button
+      // 6. Test Log Out button — MUST render visible landing page (regression for black-screen bug)
       const cccLogoutBtn = screen.getByTestId('officer-logout-btn');
       fireEvent.click(cccLogoutBtn);
 
       await waitFor(() => {
-        // Returns to landing tab (or home)
         expect(screen.queryByText(/Engr. Nazmul Huda Workspace/i)).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: /Authority Portal/i })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: /See a problem in your area/i })).toBeInTheDocument();
+        expect(window.location.pathname).toBe('/');
+      });
+    });
+
+    it('recovers safely from unknown direct URLs and browser popstate back/forward navigation', async () => {
+      window.history.pushState({}, '', '/nonexistent-route-xyz');
+      apiModule.api.mockImplementation(async (endpoint) => {
+        if (endpoint === '/auth/me') {
+          const err = new Error('Unauthorized');
+          err.status = 401;
+          throw err;
+        }
+        if (endpoint === '/complaints') return { complaints: [], pagination: { total: 0 } };
+        return {};
+      });
+
+      render(<App />);
+
+      // Unknown route must fall back to landing page, never a blank screen
+      expect(screen.getByRole('heading', { name: /See a problem in your area/i })).toBeInTheDocument();
+
+      // Navigate to Track then trigger popstate back to root
+      fireEvent.click(screen.getAllByRole('button', { name: /Track Report/i })[0]);
+      expect(screen.getByRole('heading', { name: /Track a Report/i })).toBeInTheDocument();
+
+      window.history.pushState({}, '', '/');
+      fireEvent(window, new PopStateEvent('popstate'));
+
+      await waitFor(() => {
+        expect(screen.getByRole('heading', { name: /See a problem in your area/i })).toBeInTheDocument();
+      });
+    });
+
+    it('resets admin-only view when switching from admin to officer on the same device', async () => {
+      let currentUser = {
+        user_id: 'ADMIN',
+        name: 'System Administrator',
+        email: 'admin',
+        role: 'admin',
+        csrf_token: 'csrf-admin',
+      };
+
+      apiModule.api.mockImplementation(async (endpoint, options = {}) => {
+        if (endpoint === '/auth/me') {
+          if (!currentUser) {
+            const err = new Error('Unauthorized');
+            err.status = 401;
+            throw err;
+          }
+          return currentUser;
+        }
+        if (endpoint === '/auth/logout') {
+          currentUser = null;
+          return { ok: true };
+        }
+        if (endpoint === '/auth/demo-officer-login') {
+          currentUser = dnccOfficer;
+          return dnccOfficer;
+        }
+        if (endpoint === '/complaints') return { complaints: mockComplaints, pagination: { total: 2 } };
+        if (endpoint === '/dashboard') return { stats: {}, insight: 'All systems nominal.' };
+        if (endpoint === '/contractors') return { contractors: [] };
+        if (endpoint === '/repair-requests') return { requests: [] };
+        if (endpoint.startsWith('/operations/verification-queue')) {
+          return { items: [], total: 0, total_pages: 1, stats: { pending_count: 0, approved_count: 0, rejected_count: 0 } };
+        }
+        return {};
+      });
+
+      render(<App />);
+
+      // Enter admin portal & navigate to admin-only Verification Queue
+      fireEvent.click(screen.getByRole('button', { name: /Authority Portal/i }));
+      await waitFor(() => {
+        expect(screen.getByText(/Authority Command Dashboard/i)).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getAllByRole('button', { name: /Verification Queue/i })[0]);
+      await waitFor(() => {
+        expect(screen.getByTestId('admin-verification-queue')).toBeInTheDocument();
+      });
+
+      // Switch authority & sign in as DNCC officer
+      fireEvent.click(screen.getByTestId('switch-authority-btn'));
+      await waitFor(() => {
+        expect(screen.getByTestId('login-officer.dncc')).toBeInTheDocument();
+      });
+      fireEvent.click(screen.getByTestId('login-officer.dncc'));
+
+      // Officer must land cleanly on Reports & Overview, NOT admin-only Verification Queue
+      await waitFor(() => {
+        expect(screen.getByText(/Engr. Rafiqul Islam Workspace/i)).toBeInTheDocument();
+        expect(screen.getByText('CP-DNCC-101')).toBeInTheDocument();
+        expect(screen.queryByTestId('admin-verification-queue')).not.toBeInTheDocument();
       });
     });
 

@@ -1,96 +1,31 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { api, API_BASE } from './lib/api.js';
+import {
+  getMediaBaseUrl,
+  absoluteMediaUrl,
+  normalizeReport,
+  safeStorage,
+  formatLocation,
+} from './lib/formatters.js';
+import {
+  normalizeTab,
+  normalizeAdminView,
+  parseLocationRoute,
+  buildRoutePath,
+} from './lib/router.js';
 import Icon from './components/Icon.jsx';
 import ReviewDialog from './components/ReviewDialog.jsx';
 import InteractiveBeforeAfter from './components/InteractiveBeforeAfter.jsx';
-import DocsView from './components/DocsView.jsx';
+const DocsView = lazy(() => import('./components/DocsView.jsx'));
 import ErrorBoundary from './components/ErrorBoundary.jsx';
-import WorkHistoryView from './components/WorkHistoryView.jsx';
-import AdminVerificationView from './components/AdminVerificationView.jsx';
-import EvidenceManagementView from './components/EvidenceManagementView.jsx';
+import AuthorityDashboard from './components/authority/AuthorityDashboard.jsx';
+import { LoadingState, ErrorBanner } from './components/StateFeedback.jsx';
 
-export const getMediaBaseUrl = () => {
-  if (typeof window !== 'undefined' && window.URBANFIX_MEDIA_BASE) {
-    return window.URBANFIX_MEDIA_BASE.replace(/\/+$/, '');
-  }
-  if (typeof window !== 'undefined' && window.URBANFIX_API_BASE && typeof window.URBANFIX_API_BASE === 'string' && window.URBANFIX_API_BASE.startsWith('http')) {
-    try {
-      return new URL(window.URBANFIX_API_BASE).origin;
-    } catch (_) {}
-  }
-  if (typeof API_BASE === 'string' && API_BASE.startsWith('http')) {
-    try {
-      return new URL(API_BASE).origin;
-    } catch (_) {}
-  }
-  return typeof window !== 'undefined' && window.location ? window.location.origin : '';
-};
-
-export const absoluteMediaUrl = (url) => {
-  if (!url || typeof url !== 'string') return url;
-  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
-    return url;
-  }
-  const base = getMediaBaseUrl();
-  const path = url.startsWith('/') ? url : `/${url}`;
-  return base ? `${base}${path}` : path;
-};
-
-const DEMO_IMAGE_BY_CATEGORY = {
-  'Road Infrastructure': 'https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&q=80&w=800',
-  'Drainage / Sewerage': 'https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&q=80&w=800',
-  'Waste Management': 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&q=80&w=800',
-};
+export { getMediaBaseUrl, absoluteMediaUrl, normalizeReport };
 
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
 })[char]);
-
-export const normalizeReport = (item) => {
-  const complaintId = item.complaint_id || item.id;
-  let beforeUrl = item.image_url
-    || item.beforeImage
-    || (item.data_label === 'Demo' ? DEMO_IMAGE_BY_CATEGORY[item.category] : null);
-
-  if (beforeUrl && typeof beforeUrl === 'string' && beforeUrl.startsWith('/uploads/') && !beforeUrl.includes('sig=') && !beforeUrl.includes('token=')) {
-    try {
-      const storedToken = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(`urbanfix-reporter-${complaintId}`) : null;
-      if (storedToken) {
-        beforeUrl = `${beforeUrl}${beforeUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(storedToken)}`;
-      }
-    } catch (_) {}
-  }
-
-  let afterUrl = item.resolution_evidence?.after_image_url || item.afterImage;
-  if (afterUrl && typeof afterUrl === 'string' && afterUrl.startsWith('/uploads/') && !afterUrl.includes('sig=') && !afterUrl.includes('token=')) {
-    try {
-      const storedToken = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(`urbanfix-reporter-${complaintId}`) : null;
-      if (storedToken) {
-        afterUrl = `${afterUrl}${afterUrl.includes('?') ? '&' : '?'}token=${encodeURIComponent(storedToken)}`;
-      }
-    } catch (_) {}
-  }
-
-  return {
-    ...item,
-    id: complaintId,
-    title: item.description || item.title || item.summary || 'Civic Issue',
-    location: typeof item.location === 'string' ? item.location : item.location?.area || 'Location pending',
-    coordinates: item.coordinates || { lat: item.location?.latitude, lng: item.location?.longitude },
-    confidence: typeof item.confidence === 'number'
-      ? `${item.needs_review ? 'Needs Human Review' : 'AI Confidence'} (${Math.round(item.confidence * 100)}%)`
-      : item.confidence,
-    duplicates: item.duplicate_count ?? item.duplicates ?? 0,
-    beforeImage: absoluteMediaUrl(beforeUrl),
-    afterImage: absoluteMediaUrl(afterUrl),
-    timeline: (item.status_history || item.timeline || []).map(entry => ({
-      step: entry.status || entry.step,
-      time: entry.at ? new Date(entry.at).toLocaleString() : entry.time,
-      note: entry.note,
-      done: entry.done !== false,
-    })),
-  };
-};
 
     const markerState = (report) => {
       const hasEvidence = Boolean(report.afterImage || report.resolution_evidence || report.officer_evidence_submitted);
@@ -104,17 +39,27 @@ export const normalizeReport = (item) => {
     function AuthorityMap({ reports, onSelect, useClusters = false }) {
       const mapNode = useRef(null);
       const mapInstance = useRef(null);
+      const onSelectRef = useRef(onSelect);
+      useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
+
       useEffect(() => {
-        if (!window.L || !mapNode.current) return;
-        if (mapInstance.current) mapInstance.current.remove();
-        const locatedReports = reports.filter(r => Number.isFinite(r.coordinates?.lat) && Number.isFinite(r.coordinates?.lng));
+        if (!window.L || !mapNode.current) return undefined;
+        let isMounted = true;
+        if (mapInstance.current) {
+          try { mapInstance.current.remove(); } catch (_) {}
+          mapInstance.current = null;
+        }
+        const safeReports = Array.isArray(reports) ? reports : [];
+        const locatedReports = safeReports.filter(
+          r => Number.isFinite(r?.coordinates?.lat) && Number.isFinite(r?.coordinates?.lng)
+        );
         const groups = new Map();
         locatedReports.forEach(report => {
           const key = report.incident_id || report.id;
           if (!groups.has(key)) groups.set(key, []);
           groups.get(key).push(report);
         });
-        const located = [...groups.values()].map(group => ({...group[0], incidentReportCount: group.length}));
+        const located = [...groups.values()].map(group => ({ ...group[0], incidentReportCount: group.length }));
         const center = located.length ? [located[0].coordinates.lat, located[0].coordinates.lng] : [22.3475, 91.8123];
         const map = window.L.map(mapNode.current, { zoomControl: false }).setView(center, 12);
         window.L.control.zoom({ position: 'bottomright' }).addTo(map);
@@ -122,55 +67,81 @@ export const normalizeReport = (item) => {
           attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
         }).addTo(map);
         const markerLayer = window.L.layerGroup().addTo(map);
-        const renderReports = () => located.forEach(report => {
-          const state = markerState(report);
-          const color = state.color;
-          const marker = window.L.circleMarker([report.coordinates.lat, report.coordinates.lng], {
-            radius: (report.severity === 'Critical' ? 10 : 8) + Math.min((report.incidentReportCount || 1) - 1, 6),
-            color: color,
-            fillColor: color,
-            fillOpacity: 0.85,
-            weight: 2
-          }).addTo(markerLayer);
-          marker.bindPopup(`
-            <div class="p-1 space-y-1.5 font-sans">
-              <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-1">
-                <strong class="font-mono text-sky-400 text-xs">${escapeHtml(report.incident_id || report.id)}</strong>
-                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(report.status)}</span>
+        const renderReports = () => {
+          if (!isMounted || !mapInstance.current) return;
+          located.forEach(report => {
+            const state = markerState(report);
+            const color = state.color;
+            const marker = window.L.circleMarker([report.coordinates.lat, report.coordinates.lng], {
+              radius: (report.severity === 'Critical' ? 10 : 8) + Math.min((report.incidentReportCount || 1) - 1, 6),
+              color,
+              fillColor: color,
+              fillOpacity: 0.85,
+              weight: 2
+            }).addTo(markerLayer);
+            marker.bindPopup(`
+              <div class="p-1 space-y-1.5 font-sans">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-1">
+                  <strong class="font-mono text-sky-400 text-xs">${escapeHtml(report.incident_id || report.id)}</strong>
+                  <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">${escapeHtml(report.status)}</span>
+                </div>
+                <div class="text-xs font-semibold text-white">${escapeHtml(report.category)}</div>
+                <div class="text-[11px] text-slate-400 flex items-center gap-1">${escapeHtml(formatLocation(report.location))}</div>
+                <div class="text-[10px] font-mono text-sky-300 bg-sky-950/60 rounded px-1.5 py-0.5 mt-1">${escapeHtml(state.label)}</div>
+                ${report.incidentReportCount > 1 ? `<div class="text-[10px] text-emerald-400 font-mono">👥 ${report.incidentReportCount} citizen reports linked</div>` : ''}
+                ${report.community_repair_interest_count ? `<div class="text-[10px] text-amber-400 font-mono">🛠️ ${Number(report.community_repair_interest_count) || 0} proposal(s) received</div>` : ''}
               </div>
-              <div class="text-xs font-semibold text-white">${escapeHtml(report.category)}</div>
-              <div class="text-[11px] text-slate-400 flex items-center gap-1">${escapeHtml(report.location)}</div>
-              <div class="text-[10px] font-mono text-sky-300 bg-sky-950/60 rounded px-1.5 py-0.5 mt-1">${escapeHtml(state.label)}</div>
-              ${report.incidentReportCount > 1 ? `<div class="text-[10px] text-emerald-400 font-mono">👥 ${report.incidentReportCount} citizen reports linked</div>` : ''}
-              ${report.community_repair_interest_count ? `<div class="text-[10px] text-amber-400 font-mono">🛠️ ${Number(report.community_repair_interest_count) || 0} proposal(s) received</div>` : ''}
-            </div>
-          `).on('click', () => onSelect(report));
-        });
+            `).on('click', () => onSelectRef.current?.(report));
+          });
+        };
         const renderClusters = async () => {
+          if (!isMounted || !mapInstance.current) return;
           const bounds = map.getBounds();
           try {
             const result = await api(`/complaints/map/clusters?west=${bounds.getWest()}&south=${bounds.getSouth()}&east=${bounds.getEast()}&north=${bounds.getNorth()}&zoom=${map.getZoom()}`);
+            if (!isMounted || !mapInstance.current) return;
             markerLayer.clearLayers();
-            result.clusters.forEach(cluster => {
+            (result?.clusters || []).forEach(cluster => {
               const urgent = cluster.critical_count > 0;
-              const marker = window.L.circleMarker([cluster.latitude, cluster.longitude], {radius: Math.min(9 + Math.log2(cluster.count + 1) * 4, 26), color: urgent ? '#ef4444' : '#0ea5e9', fillColor: urgent ? '#ef4444' : '#0ea5e9', fillOpacity:.82, weight:2}).addTo(markerLayer);
-              marker.bindTooltip(String(cluster.count), {permanent:true, direction:'center', className:'cluster-count'});
+              const marker = window.L.circleMarker([cluster.latitude, cluster.longitude], {
+                radius: Math.min(9 + Math.log2(cluster.count + 1) * 4, 26),
+                color: urgent ? '#ef4444' : '#0ea5e9',
+                fillColor: urgent ? '#ef4444' : '#0ea5e9',
+                fillOpacity: 0.82,
+                weight: 2
+              }).addTo(markerLayer);
+              marker.bindTooltip(String(cluster.count), { permanent: true, direction: 'center', className: 'cluster-count' });
               marker.on('click', async () => {
+                if (!isMounted || !mapInstance.current) return;
                 if (cluster.count > 1) return map.setView([cluster.latitude, cluster.longitude], Math.min(map.getZoom() + 2, 19));
                 if (cluster.complaint_id) {
-                  const complaint = normalizeReport(await api(`/complaints/${cluster.complaint_id}`));
-                  onSelect(complaint);
+                  try {
+                    const complaint = normalizeReport(await api(`/complaints/${cluster.complaint_id}`));
+                    if (isMounted) onSelectRef.current?.(complaint);
+                  } catch (_) {}
                 }
               });
             });
-          } catch (_) { markerLayer.clearLayers(); renderReports(); }
+          } catch (_) {
+            if (!isMounted || !mapInstance.current) return;
+            markerLayer.clearLayers();
+            renderReports();
+          }
         };
-        if (useClusters) { map.on('moveend', renderClusters); renderClusters(); } else renderReports();
-        if (located.length > 1) map.fitBounds(located.map(r => [r.coordinates.lat, r.coordinates.lng]), { padding: [40, 40] });
         mapInstance.current = map;
-        return () => { map.remove(); mapInstance.current = null; };
+        if (useClusters) { map.on('moveend', renderClusters); renderClusters(); } else renderReports();
+        if (located.length > 1) {
+          try {
+            map.fitBounds(located.map(r => [r.coordinates.lat, r.coordinates.lng]), { padding: [40, 40] });
+          } catch (_) {}
+        }
+        return () => {
+          isMounted = false;
+          try { map.remove(); } catch (_) {}
+          mapInstance.current = null;
+        };
       }, [reports, useClusters]);
-      return <div ref={mapNode} className="h-[460px] w-full rounded-2xl overflow-hidden border border-slate-800/80 shadow-2xl bg-civic-obsidian" />;
+      return <div ref={mapNode} className="h-[460px] w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900" />;
     }
 
     function LocationPicker({ latitude, longitude, onPick }) {
@@ -179,7 +150,8 @@ export const normalizeReport = (item) => {
       const onPickRef = useRef(onPick);
       useEffect(() => { onPickRef.current = onPick; }, [onPick]);
       useEffect(() => {
-        if (!window.L || !mapNode.current) return;
+        if (!window.L || !mapNode.current) return undefined;
+        let active = true;
         const hasLocation = Number.isFinite(latitude) && Number.isFinite(longitude);
         const center = hasLocation ? [latitude, longitude] : [22.3475, 91.8123];
         const map = window.L.map(mapNode.current, { zoomControl: false }).setView(center, hasLocation ? 17 : 12);
@@ -188,6 +160,7 @@ export const normalizeReport = (item) => {
           attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
         }).addTo(map);
         const selectCenter = () => {
+          if (!active) return;
           const { lat, lng } = map.getCenter();
           pickerNode.current?.classList.remove('is-moving');
           onPickRef.current(lat, lng);
@@ -195,13 +168,17 @@ export const normalizeReport = (item) => {
         map.on('movestart', () => pickerNode.current?.classList.add('is-moving'));
         map.on('moveend', selectCenter);
         map.on('click', event => map.panTo(event.latlng));
-        setTimeout(() => map.invalidateSize(), 0);
-        return () => map.remove();
+        const sizeTimer = setTimeout(() => { if (active) { try { map.invalidateSize(); } catch (_) {} } }, 0);
+        return () => {
+          active = false;
+          clearTimeout(sizeTimer);
+          try { map.remove(); } catch (_) {}
+        };
       }, []);
       return (
-        <div ref={pickerNode} className="location-picker relative h-80 w-full rounded-xl overflow-hidden glass-card border border-slate-800">
-          <div className="absolute top-3 left-3 z-[450] bg-slate-900 border border-slate-700 text-xs text-sky-300 px-3 py-2 rounded-lg flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-sky-400"></span>
+        <div ref={pickerNode} className="location-picker relative h-80 w-full rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+          <div className="absolute top-3 left-3 z-[450] bg-slate-900/90 border border-slate-700 text-xs text-emerald-300 px-3 py-1.5 rounded-lg flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
             Drag map to place pin on exact spot
           </div>
           <div ref={mapNode} className="h-full w-full" aria-label="Move the map to place its center on the report location" />
@@ -1046,53 +1023,37 @@ export const normalizeReport = (item) => {
       }
     };
 
-    const getInitialTab = () => {
-      if (typeof window !== 'undefined' && window.location) {
-        const path = (window.location.pathname || '').toLowerCase();
-        const hash = (window.location.hash || '').toLowerCase();
-        if (path === '/docs' || path.startsWith('/docs/') || hash === '#docs' || hash.startsWith('#docs')) {
-          return 'docs';
-        }
-        if (path === '/report' || hash === '#report') return 'report';
-        if (path === '/track' || hash === '#track') return 'track';
-        if (path === '/map' || hash === '#map') return 'map';
-        if (path === '/admin' || hash === '#admin') return 'admin';
-        if (path === '/community' || hash === '#community') return 'community';
-        if (path === '/contractor' || hash === '#contractor') return 'contractor';
-      }
-      return 'landing';
-    };
-
     // --- MAIN APP COMPONENT ---
     export default function App() {
-      const [activeTab, setActiveTab] = useState(getInitialTab);
-      const [lang, setLang] = useState(() => localStorage.getItem('urbanfix-lang') || 'en');
-      const [darkMode, setDarkMode] = useState(() => localStorage.getItem('urbanfix-theme') === 'dark');
+      const initialRouteRef = useRef(null);
+      if (initialRouteRef.current === null) {
+        initialRouteRef.current = parseLocationRoute();
+      }
+      const [activeTab, setActiveTabRaw] = useState(() => initialRouteRef.current.tab);
+      const [adminView, setAdminViewRaw] = useState(() => initialRouteRef.current.adminView);
+      const [lang, setLang] = useState(() => safeStorage.get('local', 'urbanfix-lang', 'en'));
+      const [darkMode, setDarkMode] = useState(() => safeStorage.get('local', 'urbanfix-theme', 'light') === 'dark');
       const [reports, setReports] = useState(INITIAL_REPORTS);
+      const [reportsLoading, setReportsLoading] = useState(true);
+      const [reportsError, setReportsError] = useState('');
       const [reportsTruncated, setReportsTruncated] = useState(false);
       const [selectedReport, setSelectedReport] = useState(null);
+      const [sessionReady, setSessionReady] = useState(false);
 
-      useEffect(() => {
-        const onPopState = () => {
-          setActiveTab(getInitialTab());
-        };
-        window.addEventListener('popstate', onPopState);
-        return () => window.removeEventListener('popstate', onPopState);
-      }, []);
+      const isPopStateRef = useRef(false);
+      const pendingTrackIdRef = useRef(initialRouteRef.current.trackId);
+      const pendingAdminReportIdRef = useRef(initialRouteRef.current.reportId);
 
-      useEffect(() => {
-        if (typeof window !== 'undefined' && window.history && window.location) {
-          const targetPath = activeTab === 'landing' ? '/' : `/${activeTab}`;
-          if (window.location.pathname !== targetPath && !window.location.hash) {
-            try {
-              window.history.pushState({ tab: activeTab }, '', targetPath);
-            } catch (_) {}
-          }
-        }
-      }, [activeTab]);
-      
-      // Before/After Slider
-      const [sliderPos, setSliderPos] = useState(50);
+      // Safe tab navigation that rejects non-string/event arguments
+      const setActiveTab = (nextTab) => {
+        const safeTab = normalizeTab(nextTab);
+        setActiveTabRaw(safeTab);
+      };
+
+      const setAdminView = (nextView) => {
+        const safeView = normalizeAdminView(nextView, authUserRef.current?.role || 'admin');
+        setAdminViewRaw(safeView);
+      };
 
       // Multi-step Citizen Form
       const [reportStep, setReportStep] = useState(1);
@@ -1104,13 +1065,14 @@ export const normalizeReport = (item) => {
       const [trackingError, setTrackingError] = useState('');
       const [trackingBusy, setTrackingBusy] = useState(false);
       const [mapFilter, setMapFilter] = useState('All');
-      const [trackingQuery, setTrackingQuery] = useState('');
+      const [trackingQuery, setTrackingQuery] = useState(() => initialRouteRef.current.trackId || '');
       const [submittedReportId, setSubmittedReportId] = useState('');
       const [repairRequests, setRepairRequests] = useState([]);
       const [repairForm, setRepairForm] = useState({ complaint_id: '', estimated_price: '', plan: '', estimated_hours: 24 });
-      const [adminView, setAdminView] = useState('queue');
       const [operationDetail, setOperationDetail] = useState(null);
       const [operationLoading, setOperationLoading] = useState(false);
+      const [operationError, setOperationError] = useState('');
+      const [lastInspectedId, setLastInspectedId] = useState(null);
       const [accountabilityReceipt, setAccountabilityReceipt] = useState(null);
       const [offerForm, setOfferForm] = useState({ contractor_id: '', budget_cap: '', sla_hours: 24 });
       const [contractorJobs, setContractorJobs] = useState([]);
@@ -1125,10 +1087,6 @@ export const normalizeReport = (item) => {
       const [verificationToken, setVerificationToken] = useState('');
       const [citizenFeedback, setCitizenFeedback] = useState('');
       const [isVerifying, setIsVerifying] = useState(false);
-      const [officerProgressNote, setOfficerProgressNote] = useState('');
-      const [evidenceFile, setEvidenceFile] = useState(null);
-      const [evidenceNote, setEvidenceNote] = useState('');
-      const [isUploadingEvidence, setIsUploadingEvidence] = useState(false);
       const [authMode, setAuthMode] = useState('login');
       const [authForm, setAuthForm] = useState({name:'',email:'',password:'',confirmPassword:'',phone:'',payoutAccount:''});
       const [authBusy, setAuthBusy] = useState(false);
@@ -1153,32 +1111,110 @@ export const normalizeReport = (item) => {
 
       // Admin Filters
       const [searchQuery, setSearchQuery] = useState('');
-      const [queueFilters, setQueueFilters] = useState({days:'all',state:'unresolved',category:'all',severity:'all',sort:'priority'});
+      const [queueFilters, setQueueFilters] = useState({
+        days: 'all',
+        state: 'unresolved',
+        category: 'all',
+        severity: 'all',
+        sort: 'priority',
+        highPriorityOnly: false,
+      });
       const [toast, setToast] = useState(null);
+      const toastTimerRef = useRef(null);
       const authUserRef = useRef(null);
       const authVersionRef = useRef(0);
+      const refreshSeqRef = useRef(0);
+      const inspectSeqRef = useRef(0);
       const reportSubmissionKeyRef = useRef(crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
       useEffect(() => { authUserRef.current = authUser; }, [authUser]);
 
+      useEffect(() => () => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      }, []);
+
       useEffect(() => () => { if (uploadedImage?.startsWith('blob:')) URL.revokeObjectURL(uploadedImage); }, [uploadedImage]);
+
+      // Browser Back/Forward synchronization
+      useEffect(() => {
+        const onPopState = () => {
+          isPopStateRef.current = true;
+          const parsed = parseLocationRoute();
+          setActiveTabRaw(parsed.tab);
+          setAdminViewRaw(normalizeAdminView(parsed.adminView, authUserRef.current?.role || 'admin'));
+          if (parsed.tab !== 'admin' || !parsed.reportId) {
+            setOperationDetail(null);
+            setOperationError('');
+          }
+          if (parsed.tab === 'track' && !parsed.trackId) {
+            setSelectedReport(null);
+            setSubmittedReportId('');
+          }
+          if (parsed.tab === 'track' && parsed.trackId) {
+            setTrackingQuery(parsed.trackId);
+            pendingTrackIdRef.current = parsed.trackId;
+          }
+          if (parsed.tab === 'admin' && parsed.reportId) {
+            pendingAdminReportIdRef.current = parsed.reportId;
+          }
+        };
+        window.addEventListener('popstate', onPopState);
+        return () => window.removeEventListener('popstate', onPopState);
+      }, []);
+
+      // Push clean SPA path into browser history when route state changes
+      useEffect(() => {
+        if (typeof window === 'undefined' || !window.history || !window.location) return;
+        if (isPopStateRef.current) {
+          isPopStateRef.current = false;
+          return;
+        }
+        const targetPath = buildRoutePath({
+          tab: activeTab,
+          adminView,
+          trackId: activeTab === 'track' && !submittedReportId ? selectedReport?.id || null : null,
+          reportId: activeTab === 'admin' ? operationDetail?.complaint?.id || null : null,
+        });
+        if (window.location.pathname !== targetPath && !window.location.hash) {
+          try {
+            window.history.pushState({ tab: activeTab, adminView }, '', targetPath);
+          } catch (_) {}
+        }
+      }, [activeTab, adminView, selectedReport?.id, submittedReportId, operationDetail?.complaint?.id]);
 
       useEffect(() => {
         document.documentElement.classList.toggle('dark', darkMode);
-        localStorage.setItem('urbanfix-theme', darkMode ? 'dark' : 'light');
+        safeStorage.set('local', 'urbanfix-theme', darkMode ? 'dark' : 'light');
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#0B0F17' : '#059669');
       }, [darkMode]);
 
       useEffect(() => {
-        localStorage.setItem('urbanfix-lang', lang);
+        safeStorage.set('local', 'urbanfix-lang', lang);
         document.documentElement.lang = lang;
       }, [lang]);
 
       const t = I18N[lang] || I18N.bn;
 
+      const showToast = (msg) => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        setToast(msg);
+        toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+      };
+
+      const handleExpiredSession = async () => {
+        authVersionRef.current += 1;
+        window.URBANFIX_CSRF = '';
+        setAuthUser(null);
+        setDashboard(null);
+        setOperationDetail(null);
+        setOperationError('');
+        setAdminViewRaw('reports');
+        showToast('Your session has expired. Please sign in again.');
+      };
+
       useEffect(() => {
         loadSession();
-        const timer = setInterval(() => refreshData(authUserRef.current), 30000);
+        const timer = setInterval(() => refreshData(authUserRef.current, { silent: true }), 30000);
         return () => clearInterval(timer);
       }, []);
 
@@ -1187,8 +1223,9 @@ export const normalizeReport = (item) => {
         try {
           const user = await api('/auth/me');
           if (requestVersion !== authVersionRef.current) return;
-          window.URBANFIX_CSRF = user.csrf_token;
+          window.URBANFIX_CSRF = user.csrf_token || '';
           setAuthUser(user);
+          setAdminViewRaw(current => normalizeAdminView(current, user.role));
           await refreshData(user);
         } catch (error) {
           if (requestVersion !== authVersionRef.current) return;
@@ -1200,41 +1237,117 @@ export const normalizeReport = (item) => {
             await refreshData(authUserRef.current);
             if (authUserRef.current) showToast('Connection interrupted. Your account remains signed in and will retry automatically.');
           }
+        } finally {
+          if (requestVersion === authVersionRef.current) {
+            setSessionReady(true);
+          }
         }
       };
 
-      const refreshData = async (knownUser = authUser) => {
+      const refreshData = async (knownUser = authUserRef.current, options = {}) => {
+        const seq = ++refreshSeqRef.current;
+        if (!options.silent) setReportsLoading(true);
         try {
           const complaintData = await api('/complaints');
-          const liveReports = complaintData.complaints.map(normalizeReport);
-          setReportsTruncated(Boolean(complaintData.pagination?.has_more));
+          if (seq !== refreshSeqRef.current) return;
+          const rawComplaints = Array.isArray(complaintData?.complaints) ? complaintData.complaints : [];
+          const liveReports = rawComplaints.map(normalizeReport);
+          setReportsTruncated(Boolean(complaintData?.pagination?.has_more));
           setReports(liveReports);
+          setReportsError('');
           setSelectedReport(current => current ? (liveReports.find(report => report.id === current.id) || current) : null);
+
           if (knownUser?.role === 'admin') {
-            try { setDashboard(await api('/dashboard')); }
-            catch (error) { setDashboard(null); showToast(`Dashboard metrics unavailable: ${error.message}`); }
-            try { setContractors((await api('/contractors')).contractors || []); } catch (_) { setContractors([]); }
+            try {
+              const dash = await api('/dashboard');
+              if (seq === refreshSeqRef.current) setDashboard(dash);
+            } catch (error) {
+              if (seq === refreshSeqRef.current) {
+                setDashboard(null);
+                if (error.status === 401) { handleExpiredSession(); return; }
+                if (!options.silent) showToast(`Dashboard metrics unavailable: ${error.message}`);
+              }
+            }
+            try {
+              const cRes = await api('/contractors');
+              if (seq === refreshSeqRef.current) setContractors(Array.isArray(cRes?.contractors) ? cRes.contractors : []);
+            } catch (_) {
+              if (seq === refreshSeqRef.current) setContractors([]);
+            }
           } else {
             setDashboard(null);
           }
+
           if (knownUser?.role === 'contractor') {
-            try { const work = await api('/offers'); setContractorJobs(work.offers || []); setContractorProfile(work.contractor || null); }
-            catch (error) { setContractorJobs([]); showToast(`Contractor work unavailable: ${error.message}`); }
-          } else { setContractorJobs([]); setContractorProfile(null); }
+            try {
+              const work = await api('/offers');
+              if (seq === refreshSeqRef.current) {
+                setContractorJobs(Array.isArray(work?.offers) ? work.offers : []);
+                setContractorProfile(work?.contractor || null);
+              }
+            } catch (error) {
+              if (seq === refreshSeqRef.current) {
+                setContractorJobs([]);
+                if (!options.silent) showToast(`Contractor work unavailable: ${error.message}`);
+              }
+            }
+          } else {
+            setContractorJobs([]);
+            setContractorProfile(null);
+          }
+
           if (knownUser) {
-            try { setRepairRequests((await api('/repair-requests')).requests || []); }
-            catch (error) { setRepairRequests([]); showToast(`Repair records unavailable: ${error.message}`); }
+            try {
+              const rr = await api('/repair-requests');
+              if (seq === refreshSeqRef.current) setRepairRequests(Array.isArray(rr?.requests) ? rr.requests : []);
+            } catch (error) {
+              if (seq === refreshSeqRef.current) {
+                setRepairRequests([]);
+                if (!options.silent) showToast(`Repair records unavailable: ${error.message}`);
+              }
+            }
           } else {
             setRepairRequests([]);
           }
         } catch (error) {
-          if (authUserRef.current) showToast('Live data is temporarily unavailable. Showing the latest available records.');
+          if (seq !== refreshSeqRef.current) return;
+          setReportsError(error.message || 'Live data is temporarily unavailable.');
+          if (authUserRef.current && !options.silent) {
+            showToast('Live data is temporarily unavailable. Showing the latest available records.');
+          }
+        } finally {
+          if (seq === refreshSeqRef.current) {
+            setReportsLoading(false);
+          }
         }
       };
 
+      // Deep-link hydration for /track/:id
+      useEffect(() => {
+        if (activeTab === 'track' && pendingTrackIdRef.current) {
+          const targetId = pendingTrackIdRef.current;
+          pendingTrackIdRef.current = null;
+          trackById(targetId);
+        }
+      }, [activeTab]);
+
+      // Deep-link hydration for /admin/reports/:id once authenticated
+      useEffect(() => {
+        if (
+          activeTab === 'admin' &&
+          sessionReady &&
+          ['admin', 'officer'].includes(authUser?.role) &&
+          pendingAdminReportIdRef.current
+        ) {
+          const targetId = pendingAdminReportIdRef.current;
+          pendingAdminReportIdRef.current = null;
+          inspectIncident({ id: targetId });
+        }
+      }, [activeTab, sessionReady, authUser?.role]);
+
       useEffect(() => {
         if (selectedReport?.id) {
-          const stored = sessionStorage.getItem(`urbanfix-reporter-${selectedReport.id}`) || '';
+          const stored = safeStorage.get('session', `urbanfix-reporter-${selectedReport.id}`, '');
           setVerificationToken(stored);
           setCitizenFeedback('');
         }
@@ -1248,10 +1361,18 @@ export const normalizeReport = (item) => {
         setAuthBusy(true);
         try {
           const path = selectedMode === 'register' ? '/auth/register' : '/auth/login';
-          const payload = selectedMode === 'register' ? {name:authForm.name.trim(),email:authForm.email.trim(),password:authForm.password,phone:authForm.phone.trim(),payout_account_id:authForm.payoutAccount.trim()} : {email:authForm.email.trim(),password:authForm.password};
+          const payload = selectedMode === 'register'
+            ? {name:authForm.name.trim(),email:authForm.email.trim(),password:authForm.password,phone:authForm.phone.trim(),payout_account_id:authForm.payoutAccount.trim()}
+            : {email:authForm.email.trim(),password:authForm.password};
           const user = await api(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-          window.URBANFIX_CSRF = user.csrf_token; setAuthUser(user); setAuthForm({name:'',email:'',password:'',confirmPassword:'',phone:'',payoutAccount:''});
-          await refreshData(user); showToast(`Welcome, ${user.name}.`);
+          window.URBANFIX_CSRF = user.csrf_token || '';
+          setAuthUser(user);
+          setAdminViewRaw(normalizeAdminView('reports', user.role));
+          setOperationDetail(null);
+          setOperationError('');
+          setAuthForm({name:'',email:'',password:'',confirmPassword:'',phone:'',payoutAccount:''});
+          await refreshData(user);
+          showToast(`Welcome, ${user.name}.`);
         } catch (error) { setAuthError(error.message); showToast(error.message); }
         finally { setAuthBusy(false); }
       };
@@ -1261,10 +1382,15 @@ export const normalizeReport = (item) => {
         setAuthBusy(true); setAuthError(''); authVersionRef.current += 1;
         try {
           const registering = authMode === 'register';
-          const payload = registering ? {name:authForm.name.trim(),email:authForm.email.trim(),password:authForm.password,phone:authForm.phone.trim(),account_type:'contractor',service_area:contractorForm.service_area.trim(),skills:contractorForm.skills.split(',').map(v=>v.trim()).filter(Boolean),payout_account_id:contractorForm.payout_account_id.trim()} : {email:authForm.email.trim(),password:authForm.password};
+          const payload = registering
+            ? {name:authForm.name.trim(),email:authForm.email.trim(),password:authForm.password,phone:authForm.phone.trim(),account_type:'contractor',service_area:contractorForm.service_area.trim(),skills:contractorForm.skills.split(',').map(v=>v.trim()).filter(Boolean),payout_account_id:contractorForm.payout_account_id.trim()}
+            : {email:authForm.email.trim(),password:authForm.password};
           const user = await api(registering ? '/auth/register' : '/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
           if (user.role !== 'contractor') throw new Error('Use a registered contractor account.');
-          window.URBANFIX_CSRF=user.csrf_token; setAuthUser(user); await refreshData(user); showToast(`Welcome, ${user.name}.`);
+          window.URBANFIX_CSRF = user.csrf_token || '';
+          setAuthUser(user);
+          await refreshData(user);
+          showToast(`Welcome, ${user.name}.`);
         } catch(error) { setAuthError(error.message); showToast(error.message); }
         finally { setAuthBusy(false); }
       };
@@ -1288,26 +1414,57 @@ export const normalizeReport = (item) => {
         if (!reviewReport) return;
         setReviewBusy(true);
         try {
-          const updated = await api(`/complaints/${reviewReport.id}/override`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({final_category:form.category,final_severity:form.severity,final_department:form.department.trim(),reason:form.reason.trim()})});
-          setSelectedReport(normalizeReport(updated)); setReviewReport(null); await refreshData(authUser); showToast(`${reviewReport.id} reviewed and ready for assignment.`);
-        } catch (error) { showToast(error.message); }
+          const updated = await api(`/complaints/${reviewReport.id}/override`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              final_category: form.category,
+              final_severity: form.severity,
+              final_department: form.department.trim(),
+              reason: form.reason.trim(),
+            }),
+          });
+          const normalized = normalizeReport(updated);
+          setSelectedReport(current => current?.id === normalized.id ? normalized : current);
+          const reviewedId = reviewReport.id;
+          setReviewReport(null);
+          await refreshData(authUser);
+          if (operationDetail?.complaint?.id === reviewedId) {
+            await inspectIncident({ id: reviewedId });
+          }
+          showToast(`${reviewedId} reviewed and ready for assignment.`);
+        } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return; }
+          showToast(error.message);
+        }
         finally { setReviewBusy(false); }
       };
 
       const approveContractor = async (contractor, approved) => {
-        try { await api(`/contractors/${contractor.contractor_id}/approval`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved})}); await refreshData(authUser); showToast(`Contractor ${approved?'approved':'rejected'}.`); }
-        catch(error) { showToast(error.message); }
+        try {
+          await api(`/contractors/${contractor.contractor_id}/approval`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({approved})});
+          await refreshData(authUser);
+          showToast(`Contractor ${approved?'approved':'rejected'}.`);
+        } catch(error) {
+          if (error.status === 401) { handleExpiredSession(); return; }
+          showToast(error.message);
+        }
       };
 
       const rateContractor = async (report, score) => {
         const authority = authUser?.role === 'admin';
-        const token = sessionStorage.getItem(`urbanfix-reporter-${report.id}`);
+        const token = safeStorage.get('session', `urbanfix-reporter-${report.id}`, '');
         if (!authority && !token) return showToast('Only the original reporter or authority can rate this work.');
-        try { const updated=await api(`/complaints/${report.id}/${authority?'authority':'reporter'}-contractor-rating`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score,token})}); setSelectedReport(normalizeReport(updated)); await refreshData(authUser); showToast(`${score}-star rating recorded.`); }
-        catch(error) { showToast(error.message); }
+        try {
+          const updated = await api(`/complaints/${report.id}/${authority?'authority':'reporter'}-contractor-rating`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score,token})});
+          setSelectedReport(normalizeReport(updated));
+          await refreshData(authUser);
+          showToast(`${score}-star rating recorded.`);
+        } catch(error) { showToast(error.message); }
       };
 
       const handleDemoOfficerLogin = async (username) => {
+        authVersionRef.current += 1;
         setAuthBusy(true);
         setAuthError('');
         try {
@@ -1316,8 +1473,11 @@ export const normalizeReport = (item) => {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ username }),
           });
-          if (user.csrf_token) window.URBANFIX_CSRF = user.csrf_token;
+          window.URBANFIX_CSRF = user.csrf_token || '';
           setAuthUser(user);
+          setAdminViewRaw(normalizeAdminView('reports', user.role));
+          setOperationDetail(null);
+          setOperationError('');
           await refreshData(user);
           showToast(`Logged in as simulated officer: ${user.name}`);
         } catch (err) {
@@ -1335,23 +1495,25 @@ export const normalizeReport = (item) => {
         window.URBANFIX_CSRF = '';
         setAuthUser(null);
         setDashboard(null);
+        setContractors([]);
         setRepairRequests([]);
         setOperationDetail(null);
+        setOperationError('');
         setContractorJobs([]);
         setContractorProfile(null);
         setReviewReport(null);
-        setOfficerProgressNote('');
+        setAdminViewRaw('reports');
         setAuthError('');
-        try {
-          sessionStorage.removeItem('urbanfix-active-authority');
-          sessionStorage.removeItem('urbanfix-auth-session');
-        } catch (_) {}
-        await refreshData(null);
+        setAuthForm({name:'',email:'',password:'',confirmPassword:'',phone:'',payoutAccount:''});
+        safeStorage.remove('session', 'urbanfix-active-authority');
+        safeStorage.remove('session', 'urbanfix-auth-session');
+        await refreshData(null, { silent: true });
       };
 
       const logout = async (targetTab = 'landing') => {
+        const safeTarget = typeof targetTab === 'string' ? normalizeTab(targetTab) : 'landing';
         await clearAuthSession();
-        setActiveTab(targetTab);
+        setActiveTab(safeTarget);
         showToast('Logged out securely.');
       };
 
@@ -1359,11 +1521,6 @@ export const normalizeReport = (item) => {
         await clearAuthSession();
         setActiveTab('admin');
         showToast('Switched out of authority session. Select another authority officer to sign in.');
-      };
-
-      const showToast = (msg) => {
-        setToast(msg);
-        setTimeout(() => setToast(null), 3500);
       };
 
       const handlePhotoUpload = async (e) => {
@@ -1437,7 +1594,7 @@ export const normalizeReport = (item) => {
           setSubmittedReportId(newReport.id);
           reportSubmissionKeyRef.current = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
           if (created.reporter_verification_token) {
-            sessionStorage.setItem(`urbanfix-reporter-${newReport.id}`, created.reporter_verification_token);
+            safeStorage.set('session', `urbanfix-reporter-${newReport.id}`, created.reporter_verification_token);
           }
           setActiveTab('track');
         } catch (error) {
@@ -1445,15 +1602,16 @@ export const normalizeReport = (item) => {
         } finally { setIsSubmitting(false); }
       };
 
-      const trackById = async () => {
-        if (!trackingQuery.trim()) return setTrackingError('Enter a case ID to continue.');
-        const complaintId = trackingQuery.trim().toUpperCase().startsWith('CP-')
-          ? trackingQuery.trim().toUpperCase()
-          : `CP-${trackingQuery.trim().toUpperCase()}`;
+      const trackById = async (overrideId = null) => {
+        const raw = typeof overrideId === 'string' ? overrideId : trackingQuery;
+        if (!raw.trim()) return setTrackingError('Enter a case ID to continue.');
+        const complaintId = raw.trim().toUpperCase().startsWith('CP-')
+          ? raw.trim().toUpperCase()
+          : `CP-${raw.trim().toUpperCase()}`;
         setTrackingBusy(true);
         setTrackingError('');
         try {
-          const token = (verificationToken || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(`urbanfix-reporter-${complaintId}`) : '') || '').trim();
+          const token = (verificationToken || safeStorage.get('session', `urbanfix-reporter-${complaintId}`, '') || '').trim();
           const query = token ? `?token=${encodeURIComponent(token)}` : '';
           const options = token ? { headers: { 'x-reporter-token': token } } : {};
           const result = await api(`/track/${encodeURIComponent(complaintId)}${query}`, options);
@@ -1522,23 +1680,19 @@ export const normalizeReport = (item) => {
         reverseGeocode(latitude, longitude, 'map_pin');
       };
 
-      const approveResolution = async (report, stakeholder) => {
-        try {
-          const updated = await api(`/complaints/${report.id}/resolution-approval`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({stakeholder, approved:true}) });
-          setSelectedReport(normalizeReport(updated)); await refreshData(); showToast(`${stakeholder} approval recorded.`);
-        } catch (error) { showToast(error.message); }
-      };
-
       const updateStatus = async (report, status) => {
         try {
           const updated = await api(`/complaints/${report.id}/status`, {
             method: 'PATCH', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status, note: `Status updated from command center to ${status}.` })
           });
-          setSelectedReport(normalizeReport(updated));
+          setSelectedReport(current => current?.id === report.id ? normalizeReport(updated) : current);
           await refreshData();
           showToast(`${report.id} moved to ${status}.`);
-        } catch (error) { showToast(error.message); }
+        } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return; }
+          showToast(error.message);
+        }
       };
 
       const nextOperationalStatus = report => ({
@@ -1551,15 +1705,39 @@ export const normalizeReport = (item) => {
         'Rejected': 'In Progress',
       })[report.status] || null;
 
-      const inspectIncident = async report => {
+      const inspectIncident = async (reportOrId) => {
+        const targetId = typeof reportOrId === 'string' ? reportOrId : (reportOrId?.id || reportOrId?.complaint_id);
+        if (!targetId) return;
+        const seq = ++inspectSeqRef.current;
+        setLastInspectedId(targetId);
         setOperationLoading(true);
+        setOperationError('');
+        setAdminView('reports');
         try {
-          const detail = await api(`/operations/incidents/${report.id}`);
-          setOperationDetail({...detail, complaint: normalizeReport(detail.complaint)});
-          setOfferForm({ contractor_id: detail.contractor_matches?.[0]?.contractor_id || '', budget_cap: '', sla_hours: 24 });
-          setAdminView('queue');
-        } catch (error) { showToast(error.message); }
-        finally { setOperationLoading(false); }
+          const detail = await api(`/operations/incidents/${encodeURIComponent(targetId)}`);
+          if (seq !== inspectSeqRef.current) return;
+          setOperationDetail({ ...detail, complaint: normalizeReport(detail.complaint) });
+          setOfferForm({
+            contractor_id: detail.contractor_matches?.[0]?.contractor_id || '',
+            budget_cap: '',
+            sla_hours: 24,
+          });
+        } catch (error) {
+          if (seq !== inspectSeqRef.current) return;
+          if (error.status === 401) { handleExpiredSession(); return; }
+          setOperationDetail(null);
+          setOperationError(error.message || 'Unable to load report details.');
+          showToast(error.message || 'Unable to load report details.');
+        } finally {
+          if (seq === inspectSeqRef.current) setOperationLoading(false);
+        }
+      };
+
+      const closeIncidentDetail = () => {
+        inspectSeqRef.current += 1;
+        setOperationDetail(null);
+        setOperationError('');
+        setOperationLoading(false);
       };
 
       const assignContractor = async () => {
@@ -1574,17 +1752,24 @@ export const normalizeReport = (item) => {
             proof_required: 'Before/after photograph, GPS location and completion note'
           })});
           await refreshData(); await inspectIncident(operationDetail.complaint); showToast('Work order sent to contractor.');
-        } catch (error) { showToast(error.message); }
+        } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return; }
+          showToast(error.message);
+        }
       };
 
       const changeOfferStatus = async (offer, status, note = '') => {
         try {
           await api(`/offers/${offer.offer_id}/status`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status,note:note || `Contractor work order marked ${status}.`})});
           await refreshData(authUser); await inspectIncident(operationDetail.complaint); showToast(status === 'Approved' ? 'Final review approved and payment released.' : `Work order ${status}.`);
-        } catch (error) { showToast(error.message); }
+        } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return; }
+          showToast(error.message);
+        }
       };
 
       const markAffected = async () => {
+        if (!selectedReport?.id) return;
         try {
           const result = await api(`/complaints/${selectedReport.id}/affected-too`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1597,7 +1782,7 @@ export const normalizeReport = (item) => {
       };
 
       const handleCitizenVerify = async (outcome) => {
-        const token = (verificationToken || sessionStorage.getItem(`urbanfix-reporter-${selectedReport?.id}`) || '').trim();
+        const token = (verificationToken || safeStorage.get('session', `urbanfix-reporter-${selectedReport?.id}`, '') || '').trim();
         if (!token) {
           showToast('Please enter your reporter verification token to proceed.');
           return;
@@ -1628,65 +1813,113 @@ export const normalizeReport = (item) => {
         }
       };
 
-      const handleOfficerStatusUpdate = async (status, note) => {
-        if (!operationDetail?.complaint) return;
+      const handleOfficerStatusUpdate = async (complaintId, status, note) => {
+        if (!complaintId) return false;
         try {
-          await api(`/complaints/${operationDetail.complaint.id}/status`, {
+          await api(`/complaints/${complaintId}/status`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ status, note }),
           });
           await refreshData(authUser);
-          await inspectIncident(operationDetail.complaint);
+          await inspectIncident(complaintId);
           showToast(`Status updated to ${status}.`);
+          return true;
         } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return false; }
           showToast(error.message);
+          return false;
         }
       };
 
-      const handleOfficerProgressUpdate = async () => {
-        if (!operationDetail?.complaint || !officerProgressNote.trim()) {
+      const handleOfficerProgressUpdate = async (complaintId, note) => {
+        if (!complaintId || !note?.trim()) {
           showToast('Please enter a progress note.');
-          return;
+          return false;
         }
         try {
-          await api(`/complaints/${operationDetail.complaint.id}/progress`, {
+          await api(`/complaints/${complaintId}/progress`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ note: officerProgressNote.trim() }),
+            body: JSON.stringify({ note: note.trim() }),
           });
-          setOfficerProgressNote('');
           await refreshData(authUser);
-          await inspectIncident(operationDetail.complaint);
-          showToast('Progress update saved.');
+          await inspectIncident(complaintId);
+          showToast('Progress remark saved.');
+          return true;
         } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return false; }
           showToast(error.message);
+          return false;
         }
       };
 
-      const handleEvidenceUpload = async () => {
-        if (!operationDetail?.complaint || !evidenceFile || !evidenceNote.trim()) {
+      const handleEvidenceUpload = async (complaintId, file, note) => {
+        if (!complaintId || !file || !note?.trim()) {
           showToast('Please select a photo and enter field completion notes.');
-          return;
+          return false;
         }
-        setIsUploadingEvidence(true);
         try {
           const formData = new FormData();
-          formData.append('image', evidenceFile);
-          formData.append('completion_note', evidenceNote.trim());
-          await api(`/complaints/${operationDetail.complaint.id}/evidence/upload`, {
+          formData.append('image', file);
+          formData.append('completion_note', note.trim());
+          await api(`/complaints/${complaintId}/evidence/upload`, {
             method: 'POST',
             body: formData,
           });
-          setEvidenceFile(null);
-          setEvidenceNote('');
           await refreshData(authUser);
-          await inspectIncident(operationDetail.complaint);
-          showToast('✓ Resolution evidence uploaded. Submitted for citizen verification.');
+          await inspectIncident(complaintId);
+          showToast('Resolution evidence uploaded and submitted for verification.');
+          return true;
         } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return false; }
           showToast(error.message);
-        } finally {
-          setIsUploadingEvidence(false);
+          return false;
+        }
+      };
+
+      const handleEditEvidenceNote = async (complaintId, note) => {
+        if (!complaintId || !note?.trim()) return false;
+        try {
+          await api(`/complaints/${complaintId}/evidence/note`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ completion_note: note.trim() }),
+          });
+          await refreshData(authUser);
+          await inspectIncident(complaintId);
+          showToast('Completion note updated.');
+          return true;
+        } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return false; }
+          showToast(error.message);
+          return false;
+        }
+      };
+
+      const handleAdminVerifyFromDetail = async (complaintId, action, note) => {
+        if (!complaintId || !action) return false;
+        try {
+          await api(`/operations/verify/${complaintId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action,
+              note: note?.trim() || undefined,
+            }),
+          });
+          await refreshData(authUser);
+          await inspectIncident(complaintId);
+          showToast(
+            action === 'approve'
+              ? `Report ${complaintId} approved and marked Resolved.`
+              : `Report ${complaintId} rejected and returned for correction.`
+          );
+          return true;
+        } catch (error) {
+          if (error.status === 401) { handleExpiredSession(); return false; }
+          showToast(error.message);
+          return false;
         }
       };
 
@@ -1741,12 +1974,14 @@ export const normalizeReport = (item) => {
         if (searchQuery && !searchable.includes(searchQuery.toLowerCase())) return false;
         if (queueFilters.category !== 'all' && item.category !== queueFilters.category) return false;
         if (queueFilters.severity !== 'all' && item.severity !== queueFilters.severity) return false;
+        if (queueFilters.state === 'pending' && !['Submitted', 'Assigned', 'Contractor Offer Sent', 'Needs Review'].includes(item.status)) return false;
+        if (queueFilters.state === 'under_review' && !['Needs Review', 'Evidence Uploaded', 'Verification', 'Resolution Submitted', 'Reopened - Needs Review'].includes(item.status)) return false;
         if (queueFilters.state === 'assigned' && !['Assigned','Acknowledged','In Progress','Evidence Uploaded'].includes(item.status)) return false;
-        if (queueFilters.state === 'in_progress' && item.status !== 'In Progress') return false;
-        if (queueFilters.state === 'pending_verification' && !['Evidence Uploaded', 'Verification'].includes(item.status)) return false;
+        if (queueFilters.state === 'in_progress' && !['In Progress', 'Acknowledged'].includes(item.status)) return false;
+        if (queueFilters.state === 'pending_verification' && !['Evidence Uploaded', 'Verification', 'Resolution Submitted'].includes(item.status)) return false;
         if (queueFilters.state === 'rejected' && item.status !== 'Rejected') return false;
-        if (queueFilters.state === 'unresolved' && item.status === 'Resolved') return false;
-        if (queueFilters.state === 'resolved' && item.status !== 'Resolved') return false;
+        if (queueFilters.state === 'unresolved' && (item.status === 'Resolved' || item.admin_verified)) return false;
+        if (queueFilters.state === 'resolved' && item.status !== 'Resolved' && !item.admin_verified) return false;
         if (queueFilters.state === 'needs_action' && !['Submitted','Needs Review'].includes(item.status)) return false;
         if (queueFilters.days !== 'all') {
           const reported = new Date(item.created_at || item.reportedAt || 0);
@@ -1761,14 +1996,8 @@ export const normalizeReport = (item) => {
 
       const resetQueueFilters = () => {
         setSearchQuery('');
-        setQueueFilters({days:'all',state:'unresolved',category:'all',severity:'all',sort:'priority'});
+        setQueueFilters({days:'all',state:'unresolved',category:'all',severity:'all',sort:'priority',highPriorityOnly:false});
       };
-
-      const displayedAdminReports = adminView === 'review'
-        ? filteredAdminReports.filter(item => item.needs_review || item.status === 'Needs Review')
-        : adminView === 'proofs'
-          ? filteredAdminReports.filter(item => item.status === 'Evidence Uploaded')
-          : filteredAdminReports;
 
       const featuredReport = reports[0];
 
@@ -1870,7 +2099,7 @@ export const normalizeReport = (item) => {
                 {authUser && (
                   <button 
                     data-testid="nav-logout-btn"
-                    onClick={logout} 
+                    onClick={() => logout('landing')} 
                     aria-label="Log Out"
                     className="px-3 py-1.5 rounded-xl text-xs font-bold border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
                     title={`Signed in as ${authUser.name || authUser.email}. Click to log out.`}
@@ -1932,6 +2161,12 @@ export const normalizeReport = (item) => {
 
           {/* MAIN BODY ROUTING */}
           <main id="main-content" className="flex-1" tabIndex="-1">
+            <ErrorBoundary
+              resetKey={`${activeTab}-${authUser?.user_id || authUser?.username || 'guest'}`}
+              title={lang === 'bn' ? 'পেজ লোডিং ত্রুটি' : 'Page View Error'}
+              onReset={() => refreshData(authUserRef.current)}
+              onGoHome={() => setActiveTab('landing')}
+            >
             {/* 1. LANDING PAGE (GovTech Civic Trust Design System) */}
             {activeTab === 'landing' && (
               <div className="flex flex-col w-full">
@@ -2888,7 +3123,10 @@ export const normalizeReport = (item) => {
                     </div>
                     <select 
                       value={selectedReport.id}
-                      onChange={(e) => setSelectedReport(reports.find(r => r.id === e.target.value))}
+                      onChange={(e) => {
+                        const found = reports.find(r => r.id === e.target.value);
+                        if (found) setSelectedReport(found);
+                      }}
                       className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/50 px-3 py-2 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
                     >
                       {reports.map(r => (
@@ -2910,7 +3148,7 @@ export const normalizeReport = (item) => {
                     </div>
                     
                     <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2.5 before:bottom-2.5 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
-                      {selectedReport.timeline.map((item, idx) => (
+                      {(Array.isArray(selectedReport.timeline) ? selectedReport.timeline : []).map((item, idx) => (
                         <div key={idx} className="relative">
                           <div className={`absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 transition-all ${
                             item.done ? 'bg-emerald-600 border-emerald-600' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'
@@ -3056,7 +3294,7 @@ export const normalizeReport = (item) => {
                     </div>
 
                     {/* CONTRACTOR STAR RATING */}
-                    {selectedReport.afterImage && selectedReport.assigned_contractor_id && (authUser?.role === 'admin' || sessionStorage.getItem(`urbanfix-reporter-${selectedReport.id}`)) && (
+                    {selectedReport.afterImage && selectedReport.assigned_contractor_id && (authUser?.role === 'admin' || safeStorage.get('session', `urbanfix-reporter-${selectedReport.id}`)) && (
                       <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -3188,14 +3426,14 @@ export const normalizeReport = (item) => {
                             <div>
                               <div className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                                 <span>{lang === 'bn' ? 'নাগরিক যাচাই টোকেন' : 'REPORTER VERIFICATION TOKEN'}</span>
-                                {sessionStorage.getItem(`urbanfix-reporter-${selectedReport.id}`) && (
+                                {safeStorage.get('session', `urbanfix-reporter-${selectedReport.id}`) && (
                                   <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">{lang === 'bn' ? '✓ ডিভাইসে সক্রিয়' : '✓ Active on this device'}</span>
                                 )}
                               </div>
                               <input
                                 type="text"
                                 placeholder={lang === 'bn' ? 'রিপোর্টার টোকেন দিন (Paste or verify reporter token...)' : 'Paste or verify reporter token...'}
-                                value={verificationToken || (selectedReport ? sessionStorage.getItem(`urbanfix-reporter-${selectedReport.id}`) || '' : '')}
+                                value={verificationToken || (selectedReport ? safeStorage.get('session', `urbanfix-reporter-${selectedReport.id}`, '') : '')}
                                 onChange={(e) => setVerificationToken(e.target.value)}
                                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                               />
@@ -3310,28 +3548,30 @@ export const normalizeReport = (item) => {
                     <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-4">
                         <div className="text-slate-400 font-mono text-[10px] uppercase font-bold">AI CLASSIFICATION</div>
-                        <div className="text-slate-900 dark:text-white font-bold mt-1 text-sm">{accountabilityReceipt.ai_assessment.category}</div>
-                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-semibold">{Math.round((accountabilityReceipt.ai_assessment.confidence || 0)*100)}% Confidence</div>
+                        <div className="text-slate-900 dark:text-white font-bold mt-1 text-sm">{accountabilityReceipt.ai_assessment?.category || selectedReport.category}</div>
+                        <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-semibold">{Math.round((accountabilityReceipt.ai_assessment?.confidence || 0)*100)}% Confidence</div>
                       </div>
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-4">
                         <div className="text-slate-400 font-mono text-[10px] uppercase font-bold">PRIORITY SCORE</div>
-                        <div className="text-slate-900 dark:text-white font-bold mt-1 text-lg font-mono">{accountabilityReceipt.priority.score}/100</div>
+                        <div className="text-slate-900 dark:text-white font-bold mt-1 text-lg font-mono">{accountabilityReceipt.priority?.score ?? selectedReport.priority_score ?? 0}/100</div>
                       </div>
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-4">
                         <div className="text-slate-400 font-mono text-[10px] uppercase font-bold">LINKED REPORTS</div>
-                        <div className="text-slate-900 dark:text-white font-bold mt-1 text-lg font-mono">{accountabilityReceipt.incident_report_count}</div>
+                        <div className="text-slate-900 dark:text-white font-bold mt-1 text-lg font-mono">{accountabilityReceipt.incident_report_count ?? 1}</div>
                       </div>
                       <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-4">
                         <div className="text-slate-400 font-mono text-[10px] uppercase font-bold">STATUS</div>
-                        <div className={`font-bold mt-1 text-sm ${accountabilityReceipt.resolution.fully_verified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
-                          {accountabilityReceipt.resolution.fully_verified ? 'Verified (2/2)' : 'Awaiting Approval'}
+                        <div className={`font-bold mt-1 text-sm ${accountabilityReceipt.resolution?.fully_verified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
+                          {accountabilityReceipt.resolution?.fully_verified ? 'Verified (2/2)' : 'Awaiting Approval'}
                         </div>
                       </div>
                     </div>
 
-                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-sans">
-                      {accountabilityReceipt.priority.methodology}
-                    </p>
+                    {accountabilityReceipt.priority?.methodology && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-sans">
+                        {accountabilityReceipt.priority.methodology}
+                      </p>
+                    )}
                   </section>
                 )}
               </div>
@@ -3377,6 +3617,13 @@ export const normalizeReport = (item) => {
                 </div>
 
                 <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+                  {reportsError && (
+                    <ErrorBanner
+                      title={lang === 'bn' ? 'লাইভ রিপোর্ট লোড করা যায়নি' : 'Unable to sync live reports'}
+                      message={reportsError}
+                      onRetry={() => refreshData(authUser)}
+                    />
+                  )}
                   <AuthorityMap
                     reports={reports.filter(rep => mapFilter === 'All' || (mapFilter === 'Roads' && /road/i.test(rep.category)) || (mapFilter === 'Sanitation' && /waste|sanitation/i.test(rep.category)) || (mapFilter === 'Water' && /water|drain|sewer/i.test(rep.category)))}
                     onSelect={report => { setSelectedReport(report); setActiveTab('track'); }}
@@ -3432,7 +3679,7 @@ export const normalizeReport = (item) => {
                   <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-8 text-center space-y-4 shadow-sm">
                     <p className="text-sm text-slate-600 dark:text-slate-400">{lang === 'bn' ? 'বর্তমান সক্রিয় অ্যাকাউন্টটি যুব কর্মী হিসেবে নিবন্ধিত নয়।' : 'The current active account is not registered as a youth worker.'}</p>
                     <button 
-                      onClick={logout} 
+                      onClick={() => logout('landing')} 
                       className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-sans text-xs font-bold uppercase shadow-sm transition-all inline-flex items-center gap-1.5 cursor-pointer border border-red-700"
                     >
                       <Icon name="log-out" className="w-3.5 h-3.5 text-white" />
@@ -3452,7 +3699,7 @@ export const normalizeReport = (item) => {
                         <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{authUser.email} · {lang === 'bn' ? 'প্রস্তাব ও প্রমাণ এসক্রো ব্যালেন্সের সাথে সংযুক্ত' : 'Proposals & proof linked to escrow balance'}</div>
                       </div>
                       <button 
-                        onClick={logout} 
+                        onClick={() => logout('landing')} 
                         className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-sans text-xs font-bold uppercase shadow-sm transition-all flex items-center gap-1.5 cursor-pointer border border-red-700"
                       >
                         <Icon name="log-out" className="w-3.5 h-3.5 text-white" />
@@ -3669,7 +3916,7 @@ export const normalizeReport = (item) => {
                   {authUser && (
                     <div className="text-center pt-2">
                       <button 
-                        onClick={logout} 
+                        onClick={() => logout('landing')} 
                         className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-sans text-xs font-bold uppercase shadow-sm transition-all inline-flex items-center gap-1.5 cursor-pointer border border-red-700"
                       >
                         <Icon name="log-out" className="w-3.5 h-3.5 text-white" />
@@ -3687,7 +3934,7 @@ export const normalizeReport = (item) => {
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">{lang === 'bn' ? 'অনুমোদন: ' : 'Status: '}{contractorProfile?.approval_status || (lang === 'bn' ? 'অনুমোদিত' : 'Approved')} · {lang === 'bn' ? 'রেটিং: ' : 'Rating: '}★ {contractorProfile?.rating || '5.0'}</p>
                     </div>
                     <button 
-                      onClick={logout} 
+                      onClick={() => logout('landing')} 
                       className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-sans text-xs font-bold uppercase shadow-sm transition-all flex items-center gap-1.5 cursor-pointer border border-red-700"
                     >
                       <Icon name="log-out" className="w-3.5 h-3.5 text-white" />
@@ -3754,13 +4001,19 @@ export const normalizeReport = (item) => {
             {/* 7. AUTHORITY COMMAND CENTER */}
             {activeTab === 'admin' && (
               !['admin', 'officer'].includes(authUser?.role) ? (
-                <div className="max-w-4xl mx-auto px-4 py-10 space-y-5 reveal-up">
+                <div className="max-w-4xl mx-auto px-4 py-10 space-y-5">
+                  {!sessionReady && (
+                    <div className="max-w-xl mx-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs text-slate-500 dark:text-slate-400 flex items-center justify-center gap-2">
+                      <Icon name="refresh-cw" className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                      <span>{lang === 'bn' ? 'সক্রিয় সেশন যাচাই হচ্ছে…' : 'Checking active session…'}</span>
+                    </div>
+                  )}
                   <AuthCard
                     lang={lang}
                     title={lang === 'bn' ? 'পৌর কর্তৃপক্ষ ও নাগরিক সেবা কমান্ড সেন্টার' : 'Municipal Authority Command Center'}
-                    subtitle={lang === 'bn' ? 'তাত্ক্ষণিক ট্রায়াজ, এসএলএ পর্যবেক্ষণ এবং ডিজিটাল ক্যাডাস্ট্রে নিয়ন্ত্রণ কনসোল।' : 'Executive governance console for dispatch, SLA auditing, and public escrow releases.'}
+                    subtitle={lang === 'bn' ? 'অভিযোগ পরিচালনা, মাঠপর্যায়ের অগ্রগতি ও প্রমাণ যাচাইকরণের জন্য সাইন ইন করুন।' : 'Sign in to review assigned reports, update field statuses, and verify resolution evidence.'}
                     mode="login"
-                    setMode={() => { }}
+                    setMode={() => {}}
                     form={authForm}
                     setForm={setAuthForm}
                     submit={() => authenticate('login')}
@@ -3772,9 +4025,10 @@ export const normalizeReport = (item) => {
                   />
                   {authUser && (
                     <div className="text-center pt-2">
-                      <button 
-                        onClick={logout} 
-                        className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-sans text-xs font-bold uppercase shadow-md hover:shadow-lg transition-all inline-flex items-center gap-1.5 cursor-pointer border border-red-700"
+                      <button
+                        type="button"
+                        onClick={() => logout('landing')}
+                        className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Icon name="log-out" className="w-3.5 h-3.5 text-white" />
                         <span>{lang === 'bn' ? `${authUser.email} থেকে লগআউট` : `Log out of ${authUser.email}`}</span>
@@ -3783,967 +4037,79 @@ export const normalizeReport = (item) => {
                   )}
                 </div>
               ) : (
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8 reveal-up">
-                  {/* COMMAND HEADER */}
-                  <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-100 dark:border-slate-700/60 pb-6">
-                      <div className="space-y-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-700 dark:text-emerald-400 shadow-sm">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>{t.adminMunicipalCommand}</span>
-                          </span>
-                          {authUser?.role === 'officer' && (
-                            <span className="text-xs font-semibold px-3 py-1 rounded-full border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300">
-                              {lang === 'bn' ? `কর্তৃপক্ষ: ${authUser.authority_id}` : `Authority Scoped (${authUser.authority_id})`}
-                            </span>
-                          )}
-                          <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300">
-                            {t.adminDigitalCadastre}
-                          </span>
-                        </div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold font-headline text-slate-900 dark:text-white tracking-tight">
-                          {authUser?.role === 'officer' ? `${authUser.name} Workspace` : (lang === 'bn' ? 'পৌর কর্তৃপক্ষ কমান্ড ড্যাশবোর্ড' : 'Authority Command Dashboard')}
-                        </h1>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-                          {authUser?.role === 'officer'
-                            ? `${t.adminOfficerSubtitle}${authUser.department || (lang === 'bn' ? 'পৌর অবকাঠামো ও পয়ঃনিষ্কাশন বিভাগ' : 'Sewerage & Civil Infrastructure Division')}`
-                            : (lang === 'bn' ? 'সিটি করপোরেশন ও পৌর নির্বাহী ড্যাশবোর্ড: জরুরি অভিযোগ পর্যালোচনা, ফিল্ড টিমের কাজের প্রমাণ যাচাই ও নাগরিক সেবা নিশ্চিতকরণ।' : 'Municipal Executive Command: Triage ambiguous citizen reports, verify contractor completion evidence, and monitor ward SLAs.')}
-                        </p>
-                      </div>
-
-                      {/* Active Officer Status & Prominent Red Log Out */}
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="hidden sm:flex flex-col text-right">
-                          <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium">{t.adminOfficerUser}</span>
-                          <span className="text-sm font-bold text-slate-900 dark:text-white">{authUser?.name || authUser?.email}</span>
-                        </div>
-                        <button
-                          data-testid="switch-authority-btn"
-                          onClick={async () => {
-                            await logout();
-                            setActiveTab('admin');
-                          }}
-                          title="Switch Authority Command Session"
-                          className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-sans text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border border-slate-300 dark:border-slate-600 shadow-sm"
-                        >
-                          <Icon name="refresh-cw" className="w-3.5 h-3.5 text-slate-500 dark:text-slate-300" />
-                          <span>{lang === 'bn' ? 'কর্তৃপক্ষ পরিবর্তন' : 'Switch Authority'}</span>
-                        </button>
-                        <button 
-                          data-testid="officer-logout-btn"
-                          onClick={logout} 
-                          title="Sign out of authority session"
-                          className="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-sans text-xs font-bold uppercase shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer border border-red-700"
-                        >
-                          <Icon name="log-out" className="w-3.5 h-3.5 text-white" />
-                          <span>{t.logout}</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* SUB-NAVIGATION TAB RIBBON */}
-                    <div className="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-none pt-1">
-                      {(authUser?.role === 'officer' ? [
-                        ['queue', 'list-filter', lang === 'bn' ? 'আমার কাজ' : 'My Tasks'],
-                        ['history', 'clock', lang === 'bn' ? 'কাজের ইতিহাস' : 'Work History'],
-                        ['evidence', 'camera', lang === 'bn' ? 'প্রমাণ ব্যবস্থাপনা' : 'Evidence Management'],
-                        ['map', 'map', t.adminNavMap],
-                        ['whatsapp', 'message-circle', t.adminNavWhatsApp]
-                      ] : [
-                        ['queue', 'list-filter', t.adminNavQueue],
-                        ['history', 'clock', lang === 'bn' ? 'কাজের ইতিহাস' : 'Work History'],
-                        ['verification', 'shield-check', `${lang === 'bn' ? 'যাচাইকরণ কিউ' : 'Verification Queue'} (${reports.filter(r => r.status === 'Evidence Uploaded').length})`],
-                        ['evidence', 'camera', lang === 'bn' ? 'প্রমাণ ব্যবস্থাপনা' : 'Evidence Management'],
-                        ['review', 'user-check', `${t.adminNavReview} (${reports.filter(r => r.needs_review || r.status === 'Needs Review').length})`],
-                        ['proofs', 'clipboard-check', `${t.adminNavProofs} (${reports.filter(r => r.status === 'Evidence Uploaded').length})`],
-                        ['map', 'map', t.adminNavMap],
-                        ['contractors', 'hard-hat', t.adminNavContractors],
-                        ['whatsapp', 'message-circle', t.adminNavWhatsApp],
-                        ['funding', 'hand-coins', t.adminNavYouth]
-                      ]).map(([id, icon, label]) => (
-                        <button
-                          key={id}
-                          onClick={() => setAdminView(id)}
-                          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
-                            adminView === id
-                              ? 'bg-emerald-600 text-white shadow-sm'
-                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700'
-                          }`}
-                        >
-                          <Icon name={icon} className="w-4 h-4" />
-                          <span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* KPI STATS ROW (Matching User's Reference Box Design) */}
-                  <div className="border border-[#1E293B] rounded-2xl overflow-hidden bg-[#0A101D] shadow-2xl">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E293B]">
-                      {[
-                        {
-                          num: '01',
-                          label: t.adminKpi1Label,
-                          val: reports.filter(r => r.needs_review || r.status === 'Needs Review').length,
-                          alert: true,
-                          icon: 'user-check',
-                          desc: t.adminKpi1Desc,
-                          meta: t.adminKpi1Meta,
-                          numColor: 'text-red-400',
-                          badgeBg: 'bg-red-500/10 border-red-500/40 text-red-400',
-                          bullet: 'bg-red-500',
-                        },
-                        {
-                          num: '02',
-                          label: t.adminKpi2Label,
-                          val: reports.filter(r => r.status === 'Evidence Uploaded').length,
-                          alert: false,
-                          icon: 'clipboard-check',
-                          desc: t.adminKpi2Desc,
-                          meta: t.adminKpi2Meta,
-                          numColor: 'text-[#38BDF8]',
-                          badgeBg: 'bg-[#0C243C] border-[#0284C7]/50 text-[#38BDF8]',
-                          bullet: 'bg-[#38BDF8]',
-                        },
-                        {
-                          num: '03',
-                          label: t.adminKpi3Label,
-                          val: dashboard?.stats?.overdue_cases ?? reports.filter(r => (r.sla_status || '').startsWith('Overdue')).length,
-                          alert: true,
-                          icon: 'clock',
-                          desc: t.adminKpi3Desc,
-                          meta: t.adminKpi3Meta,
-                          numColor: 'text-amber-400',
-                          badgeBg: 'bg-amber-500/10 border-amber-500/40 text-amber-400',
-                          bullet: 'bg-amber-400',
-                        },
-                        {
-                          num: '04',
-                          label: t.adminKpi4Label,
-                          val: dashboard?.stats?.active_issues ?? reports.filter(r => r.status !== 'Resolved').length,
-                          alert: false,
-                          icon: 'inbox',
-                          desc: t.adminKpi4Desc,
-                          meta: t.adminKpi4Meta,
-                          numColor: 'text-[#10B981]',
-                          badgeBg: 'bg-[#082820] border-[#059669]/50 text-[#10B981]',
-                          bullet: 'bg-[#10B981]',
-                        }
-                      ].map((kpi, idx) => (
-                        <div
-                          key={idx}
-                          className="p-6 sm:p-8 flex flex-col justify-between hover:bg-slate-900/50 transition-colors"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between mb-5">
-                              <span className={`font-headline text-3xl sm:text-4xl font-extrabold tracking-tight leading-none ${kpi.numColor}`}>
-                                {kpi.val}
-                              </span>
-                              <div className={`w-10 h-10 rounded-lg border flex items-center justify-center ${kpi.badgeBg}`}>
-                                <Icon name={kpi.icon} className="w-5 h-5" />
-                              </div>
-                            </div>
-                            <h3 className="font-headline text-base font-bold text-white mb-2 tracking-tight flex items-center gap-2">
-                              <span>{kpi.label}</span>
-                              {kpi.alert && kpi.val > 0 && (
-                                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
-                              )}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed">
-                              {kpi.desc}
-                            </p>
-                          </div>
-                          <div className="mt-8 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className={`w-2 h-2 ${kpi.bullet} inline-block flex-shrink-0`}></span>
-                            <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{kpi.meta}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* AI GOVERNANCE INSIGHT */}
-                  {dashboard?.insight && (
-                    <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-6 flex items-start gap-4 shadow-sm">
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-700 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
-                        <Icon name="sparkles" className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">এআই অগ্রাধিকার সারসংক্ষেপ · Suggested Priority Summary</div>
-                        <p className="text-sm text-slate-700 dark:text-slate-200 mt-1 leading-relaxed">{dashboard.insight}</p>
-                      </div>
-                    </div>
+                <AuthorityDashboard
+                  lang={lang}
+                  authUser={authUser}
+                  adminView={adminView}
+                  onChangeView={(next) => setAdminView(next)}
+                  reports={authorityScopedReports}
+                  filteredReports={filteredAdminReports}
+                  reportCategories={reportCategories}
+                  dashboard={dashboard}
+                  reportsLoading={reportsLoading}
+                  reportsError={reportsError}
+                  onRefreshData={() => refreshData(authUser)}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  queueFilters={queueFilters}
+                  onQueueFiltersChange={setQueueFilters}
+                  onResetQueueFilters={resetQueueFilters}
+                  operationDetail={operationDetail}
+                  operationLoading={operationLoading}
+                  operationError={operationError}
+                  onInspectIncident={inspectIncident}
+                  onCloseIncident={closeIncidentDetail}
+                  onRetryIncident={() => lastInspectedId && inspectIncident(lastInspectedId)}
+                  nextOperationalStatus={nextOperationalStatus}
+                  onQuickStatusAdvance={updateStatus}
+                  onOfficerStatusUpdate={handleOfficerStatusUpdate}
+                  onOfficerProgressUpdate={handleOfficerProgressUpdate}
+                  onEvidenceUpload={handleEvidenceUpload}
+                  onEditEvidenceNote={handleEditEvidenceNote}
+                  onAdminVerify={handleAdminVerifyFromDetail}
+                  onReviewReport={setReviewReport}
+                  offerForm={offerForm}
+                  onOfferFormChange={setOfferForm}
+                  onAssignContractor={assignContractor}
+                  onChangeOfferStatus={changeOfferStatus}
+                  contractors={contractors}
+                  onApproveContractor={approveContractor}
+                  repairRequests={repairRequests}
+                  fundingBudgets={fundingBudgets}
+                  onFundingBudgetChange={setFundingBudgets}
+                  onDecideRepair={decideRepair}
+                  onReleaseFunds={releaseFunds}
+                  reportsTruncated={reportsTruncated}
+                  onSwitchAuthority={handleSwitchAuthority}
+                  onLogout={() => logout('landing')}
+                  showToast={showToast}
+                  renderMap={(mapReports, truncated) => (
+                    <AuthorityMap
+                      reports={mapReports}
+                      useClusters={truncated}
+                      onSelect={(report) => inspectIncident(report)}
+                    />
                   )}
-
-                  {/* QUEUE FILTERS */}
-                  {['queue', 'map', 'review', 'proofs'].includes(adminView) && (
-                    <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <h2 className="text-base font-bold text-slate-900 dark:text-white">{t.adminFindFilterTitle}</h2>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {lang === 'bn' 
-                              ? `${t.adminOfText} ${reports.length}${t.adminIncidentsText} ${filteredAdminReports.length}টি ${t.adminShowingText}`
-                              : `${t.adminShowingText} ${filteredAdminReports.length} ${t.adminOfText} ${reports.length} ${t.adminIncidentsText}`}
-                          </p>
-                        </div>
-                        <button onClick={resetQueueFilters} className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">
-                          {t.adminResetFilters}
-                        </button>
-                      </div>
-
-                      <div className="grid sm:grid-cols-2 lg:grid-cols-6 gap-3">
-                        <input
-                          type="search"
-                          aria-label="Search incidents"
-                          placeholder={t.adminSearchPlaceholder}
-                          value={searchQuery}
-                          onChange={e => setSearchQuery(e.target.value)}
-                          className="lg:col-span-2 rounded-xl px-4 py-3 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm"
-                        />
-                        <select aria-label="Reported within" value={queueFilters.days} onChange={e => setQueueFilters({ ...queueFilters, days: e.target.value })} className="rounded-xl px-3 py-3 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm">
-                          <option value="all">{t.adminAgeAny}</option>
-                          <option value="1">{t.adminAge24h}</option>
-                          <option value="7">{t.adminAge7d}</option>
-                          <option value="15">{t.adminAge15d}</option>
-                          <option value="30">{t.adminAge30d}</option>
-                        </select>
-                        <select aria-label="Work state" value={queueFilters.state} onChange={e => setQueueFilters({ ...queueFilters, state: e.target.value })} className="rounded-xl px-3 py-3 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm">
-                          <option value="all">{t.adminStatusAll}</option>
-                          <option value="needs_action">{t.adminStatusNeedsAction}</option>
-                          <option value="assigned">{t.adminStatusAssigned}</option>
-                          <option value="in_progress">{lang === 'bn' ? 'চলমান কাজ' : 'In Progress'}</option>
-                          <option value="pending_verification">{lang === 'bn' ? 'যাচাই অপেক্ষমাণ' : 'Pending Verification'}</option>
-                          <option value="rejected">{lang === 'bn' ? 'সংশোধন প্রয়োজন' : 'Needs Correction / Rejected'}</option>
-                          <option value="unresolved">{t.adminStatusUnresolved}</option>
-                          <option value="resolved">{t.adminStatusResolved}</option>
-                        </select>
-                        <select aria-label="Category" value={queueFilters.category} onChange={e => setQueueFilters({ ...queueFilters, category: e.target.value })} className="rounded-xl px-3 py-3 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm">
-                          <option value="all">{t.adminCategoryAll}</option>
-                          {reportCategories.map(category => <option key={category} value={category}>{category}</option>)}
-                        </select>
-                        <select aria-label="Severity" value={queueFilters.severity} onChange={e => setQueueFilters({ ...queueFilters, severity: e.target.value })} className="rounded-xl px-3 py-3 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm">
-                          <option value="all">{t.adminSeverityAll}</option>
-                          {['Critical', 'High', 'Medium', 'Low'].map(level => <option key={level} value={level}>{level}</option>)}
-                        </select>
-                      </div>
-
-                      <div className="flex items-center gap-2 pt-1 text-xs">
-                        <span className="text-slate-500 dark:text-slate-400 font-semibold">{t.adminSortLabel}</span>
-                        {[
-                          ['priority', t.adminSortHighest],
-                          ['oldest', t.adminSortOldest],
-                          ['newest', t.adminSortNewest]
-                        ].map(([value, label]) => (
-                          <button
-                            key={value}
-                            onClick={() => setQueueFilters({ ...queueFilters, sort: value })}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                              queueFilters.sort === value
-                                ? 'bg-emerald-600 text-white shadow-sm'
-                                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                            }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* QUICK FILTER PILLS FOR TASKS */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
-                        <span className="text-[11px] font-mono text-slate-400 uppercase font-bold pr-1">Filter Tasks:</span>
-                        {[
-                          ['unresolved', lang === 'bn' ? 'সকল সক্রিয় কাজ' : 'All Active'],
-                          ['assigned', lang === 'bn' ? 'অ্যাসাইনকৃত' : 'Assigned'],
-                          ['in_progress', lang === 'bn' ? 'চলমান' : 'In Progress'],
-                          ['pending_verification', lang === 'bn' ? 'যাচাই অপেক্ষমাণ' : 'Awaiting Verification'],
-                          ['rejected', lang === 'bn' ? 'সংশোধন প্রয়োজন' : 'Needs Correction'],
-                          ['resolved', lang === 'bn' ? 'সম্পন্ন' : 'Resolved'],
-                          ['all', lang === 'bn' ? 'সব' : 'All']
-                        ].map(([stateKey, stateLabel]) => (
-                          <button
-                            key={stateKey}
-                            onClick={() => setQueueFilters({ ...queueFilters, state: stateKey })}
-                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                              queueFilters.state === stateKey
-                                ? 'bg-emerald-600 text-white shadow-xs'
-                                : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                            }`}
-                          >
-                            {stateLabel}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* WORK HISTORY VIEW */}
-                  {adminView === 'history' && (
-                    <ErrorBoundary title={lang === 'bn' ? 'কাজের ইতিহাস রেন্ডারিং ত্রুটি' : 'Work History View Error'}>
-                      <WorkHistoryView
-                        lang={lang}
-                        authUser={authUser}
-                        onSelectComplaint={(item) => inspectIncident(item)}
-                        showToast={showToast}
-                      />
-                    </ErrorBoundary>
-                  )}
-
-                  {/* ADMIN VERIFICATION QUEUE VIEW */}
-                  {adminView === 'verification' && (
-                    <ErrorBoundary title={lang === 'bn' ? 'যাচাই কিউ রেন্ডারিং ত্রুটি' : 'Verification Queue View Error'}>
-                      <AdminVerificationView
-                        lang={lang}
-                        authUser={authUser}
-                        onSelectComplaint={(item) => inspectIncident(item)}
-                        onRefreshData={() => refreshData(authUser)}
-                        showToast={showToast}
-                      />
-                    </ErrorBoundary>
-                  )}
-
-                  {/* EVIDENCE MANAGEMENT VIEW */}
-                  {adminView === 'evidence' && (
-                    <ErrorBoundary title={lang === 'bn' ? 'প্রমাণ ব্যবস্থাপনা রেন্ডারিং ত্রুটি' : 'Evidence Management View Error'}>
-                      <EvidenceManagementView
-                        lang={lang}
-                        authUser={authUser}
-                        onRefreshData={() => refreshData(authUser)}
-                        showToast={showToast}
-                      />
-                    </ErrorBoundary>
-                  )}
-
-                  {/* SPATIAL MAP VIEW */}
-                  {adminView === 'map' && (
-                    <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm p-6 sm:p-8 space-y-4">
-                      <div className="flex justify-between items-center">
-                        <h2 className="text-base font-bold text-slate-900 dark:text-white">{lang === 'bn' ? 'ফিল্টারকৃত অভিযোগ মানচিত্র' : 'Filtered Incident Telemetry Map'}</h2>
-                        <span className="text-xs text-slate-500 font-mono">{filteredAdminReports.filter(r => Number.isFinite(r.coordinates?.lat)).length} {lang === 'bn' ? 'ম্যাপযুক্ত পয়েন্ট' : 'mapped coordinates'}</span>
-                      </div>
-                      <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700">
-                        <AuthorityMap reports={filteredAdminReports} useClusters={reportsTruncated} onSelect={report => { setSelectedReport(report); showToast(`${report.id}: ${report.status}`); }} />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* WHATSAPP VIEW (Matching User's Reference Box Design) */}
-                  {adminView === 'whatsapp' && (
-                    <div className="space-y-6">
-                      <div className="border border-[#1E293B] rounded-2xl overflow-hidden bg-[#0A101D] shadow-2xl">
-                        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1E293B]">
-                          {[
-                            { num: '01', label: t.adminWaIntakeTitle, value: reports.filter(r => r.channel === 'WhatsApp').length, icon: 'message-square', desc: t.adminWaIntakeDesc, meta: t.adminWaIntakeMeta, numColor: 'text-[#38BDF8]', badgeBg: 'bg-[#0C243C] border-[#0284C7]/50 text-[#38BDF8]', bullet: 'bg-[#38BDF8]' },
-                            { num: '02', label: t.adminWaTriageTitle, value: reports.filter(r => r.channel === 'WhatsApp' && r.status !== 'Resolved').length, icon: 'clock', desc: t.adminWaTriageDesc, meta: t.adminWaTriageMeta, numColor: 'text-amber-400', badgeBg: 'bg-amber-500/10 border-amber-500/40 text-amber-400', bullet: 'bg-amber-400' },
-                            { num: '03', label: t.adminWaResolvedTitle, value: reports.filter(r => r.channel === 'WhatsApp' && r.status === 'Resolved').length, icon: 'check-circle', desc: t.adminWaResolvedDesc, meta: t.adminWaResolvedMeta, numColor: 'text-[#10B981]', badgeBg: 'bg-[#082820] border-[#059669]/50 text-[#10B981]', bullet: 'bg-[#10B981]' }
-                          ].map((stat, idx) => (
-                            <div key={idx} className="p-6 sm:p-8 flex flex-col justify-between hover:bg-slate-900/50 transition-colors">
-                              <div>
-                                <div className="flex items-center justify-between mb-5">
-                                  <span className={`font-headline text-3xl sm:text-4xl font-extrabold tracking-tight select-none leading-none ${stat.numColor}`}>
-                                    {stat.value}
-                                  </span>
-                                  <div className={`w-10 h-10 rounded-lg border flex items-center justify-center ${stat.badgeBg}`}>
-                                    <Icon name={stat.icon} className="w-5 h-5" />
-                                  </div>
-                                </div>
-                                <h3 className="font-headline text-base font-bold text-white mb-2 tracking-tight">
-                                  {stat.label}
-                                </h3>
-                                <p className="text-xs text-slate-400 leading-relaxed">
-                                  {stat.desc}
-                                </p>
-                              </div>
-                              <div className="mt-8 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                                <span className={`w-2 h-2 ${stat.bullet} inline-block flex-shrink-0`}></span>
-                                <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{stat.meta}</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* CONTRACTORS VIEW */}
-                  {adminView === 'contractors' && (
-                    <div className="space-y-4">
-                      {contractors.map(contractor => (
-                        <div key={contractor.contractor_id} className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                          <div className="space-y-1">
-                            <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">{contractor.contractor_id}</div>
-                            <div className="text-lg font-bold text-slate-900 dark:text-white">{contractor.name}</div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                              {contractor.service_area} · {(contractor.skills || []).join(', ') || 'General Works'} · {contractor.approval_status || (contractor.verified ? 'Approved' : 'Pending Verification')}
-                            </div>
-                          </div>
-                          {!contractor.verified && (
-                            <div className="flex gap-2 shrink-0">
-                              <button onClick={() => approveContractor(contractor, false)} className="px-4 py-2.5 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 text-xs font-bold transition-colors">
-                                {t.adminRejectContractor}
-                              </button>
-                              <button onClick={() => approveContractor(contractor, true)} className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all">
-                                {t.adminApproveContractor}
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* ESCROW FUNDING VIEW */}
-                  {adminView === 'funding' && (
-                    <div className="space-y-6">
-                      <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-8 shadow-sm">
-                        <h2 className="text-base font-bold text-slate-900 dark:text-white">Community Repair Escrow Dispatch</h2>
-                        <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">Review applicant work plans, lock budget in escrow, inspect completion proof photos, and release funds.</p>
-                      </div>
-                      {repairRequests.length ? repairRequests.map(req => (
-                        <div key={req.request_id} className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-8 grid lg:grid-cols-[1fr_320px] gap-8 shadow-sm">
-                          <div className="space-y-4">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">{req.request_id}</span>
-                              <span className="text-xs font-mono text-slate-400">Incident: {req.complaint_id}</span>
-                              <span className="px-3 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-xs font-semibold text-amber-700 dark:text-amber-400">{req.status}</span>
-                            </div>
-                            <div className="text-xl font-extrabold text-slate-900 dark:text-white">{req.applicant_name} · BDT {Number(req.estimated_price).toLocaleString()}</div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">Contact: {req.applicant_contact} · Est. Hours: {req.estimated_hours}h</div>
-                            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
-                              <div className="text-[11px] font-bold uppercase text-slate-400 mb-1">SUBMITTED WORK PLAN</div>
-                              <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">{req.plan}</p>
-                            </div>
-                            {req.proof && (
-                              <div className="flex items-center gap-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-4 rounded-xl">
-                                <img src={absoluteMediaUrl(req.proof.after_image_url)} className="w-24 h-20 object-cover rounded-xl border border-slate-200 dark:border-slate-700" alt="Completion proof" />
-                                <div>
-                                  <div className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Youth completion photo uploaded</div>
-                                  <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">{req.proof.completion_note}</div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                          <div className="space-y-4">
-                            <div className="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-5 space-y-1">
-                              <div className="text-[11px] font-bold uppercase text-slate-400">ESCROW STATUS</div>
-                              <div className="text-sm text-slate-900 dark:text-white font-medium">{req.funds_status}</div>
-                              {req.approved_budget && <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-2">BDT {Number(req.approved_budget).toLocaleString()}</div>}
-                            </div>
-                            {req.status === 'Pending Admin Review' && (
-                              <>
-                                <label className="block text-xs text-slate-600 dark:text-slate-300 font-medium">Approved Escrow Amount
-                                  <input type="number" value={fundingBudgets[req.request_id] ?? req.estimated_price} onChange={e => setFundingBudgets({ ...fundingBudgets, [req.request_id]: e.target.value })} className="mt-1.5 w-full rounded-xl p-3 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono" />
-                                </label>
-                                <div className="grid grid-cols-2 gap-2">
-                                  <button onClick={() => decideRepair(req, false)} className="px-4 py-2.5 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400 text-xs font-bold hover:bg-red-50 dark:hover:bg-red-950/20">Reject</button>
-                                  <button onClick={() => decideRepair(req, true)} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">Reserve Escrow</button>
-                                </div>
-                              </>
-                            )}
-                            {req.status === 'Approved - Awaiting Work' && (
-                              <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-4 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-                                Waiting for youth worker on-site execution and after photo upload.
-                              </div>
-                            )}
-                            {req.status === 'Proof Submitted - Awaiting Verification' && (
-                              <button onClick={() => releaseFunds(req)} className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md transition-all">
-                                ✓ Verify Proof & Release Funds
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )) : (
-                        <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-12 text-center text-sm text-slate-500 dark:text-slate-400">
-                          No community funding requests currently awaiting review.
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* WORK QUEUE VIEW */}
-                  {['queue', 'review', 'proofs'].includes(adminView) && (
-                    <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden space-y-0">
-                      <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-700/60 flex items-center justify-between bg-slate-50/60 dark:bg-slate-900/40">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                          <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">{adminView === 'proofs' ? 'Contractor Proof Review' : adminView === 'review' ? 'Human Review Queue' : 'Municipal Incident Cadastre'}</h2>
-                        </div>
-                        <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400">{displayedAdminReports.length} Active Records</span>
-                      </div>
-
-                      {/* INCIDENT WORKSPACE DRAWER */}
-                      {(operationLoading || operationDetail) && (
-                        <div className="border-b border-slate-200 dark:border-slate-700 p-6 sm:p-8 bg-slate-50/70 dark:bg-slate-900/60 reveal-up">
-                          {operationLoading ? (
-                            <div className="text-sm text-slate-500 font-mono">Loading incident workspace…</div>
-                          ) : (
-                            <div className="space-y-6">
-                              <div className="flex items-start justify-between gap-4">
-                                <div className="space-y-1">
-                                  <div className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">INCIDENT WORKSPACE · {operationDetail.complaint.id}</div>
-                                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">{operationDetail.complaint.title}</h3>
-                                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">{operationDetail.complaint.location}</p>
-                                </div>
-                                <button onClick={() => setOperationDetail(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-white text-2xl font-bold px-2 py-1">×</button>
-                              </div>
-
-                              <div className="grid lg:grid-cols-[280px_1fr] gap-6">
-                                {operationDetail.complaint.beforeImage ? (
-                                  <img src={operationDetail.complaint.beforeImage} alt="Citizen evidence" className="w-full h-56 object-cover rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm" />
-                                ) : (
-                                  <div className="h-56 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs text-slate-400">
-                                    No photo evidence supplied
-                                  </div>
-                                )}
-                                <div className="grid sm:grid-cols-2 gap-4 text-xs">
-                                  <div className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-                                    <div className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">CITIZEN INPUT</div>
-                                    <p className="text-slate-800 dark:text-slate-200 mt-2 leading-relaxed text-sm">{operationDetail.complaint.description}</p>
-                                  </div>
-                                  <div className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm">
-                                    <div className="text-slate-400 font-bold uppercase tracking-wider text-[10px]">AI VISION ASSESSMENT</div>
-                                    <div className="text-slate-900 dark:text-white font-bold mt-2 text-sm">{operationDetail.complaint.category} · {operationDetail.complaint.severity}</div>
-                                    <p className="text-slate-600 dark:text-slate-300 mt-1 text-xs leading-relaxed">{operationDetail.complaint.ai_reasoning || operationDetail.complaint.title}</p>
-                                    <div className="text-emerald-600 dark:text-emerald-400 font-mono text-xs mt-2 font-semibold">Confidence: {operationDetail.complaint.confidence}</div>
-                                  </div>
-                                  <div className="sm:col-span-2 p-5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <div className="text-slate-400 font-mono text-[10px] font-bold uppercase tracking-wider">ASSIGNED RESPONSIBLE AUTHORITY</div>
-                                      <div className="flex flex-wrap items-center gap-1.5">
-                                        <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                          {operationDetail.complaint.assigned_authority?.authority_data_status === 'gazette_verified' ? 'Gazette Verified' : 'Candidate Authority'}
-                                        </span>
-                                        {operationDetail.complaint.assigned_authority?.jurisdiction_data_status === 'statutory_polygon_verified' ? (
-                                          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                            Statutory Verified
-                                          </span>
-                                        ) : operationDetail.complaint.assigned_authority?.jurisdiction_data_status === 'heuristic_bbox' ? (
-                                          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                            Heuristic Area
-                                          </span>
-                                        ) : (
-                                          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                            Location Inferred
-                                          </span>
-                                        )}
-                                        {operationDetail.complaint.assigned_authority?.assignment_status === 'officer_assigned' && (
-                                          <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                            Officer Assigned
-                                          </span>
-                                        )}
-                                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400">
-                                          Simulated Workflow
-                                        </span>
-                                      </div>
-                                    </div>
-                                    <div className="mt-1 text-slate-900 dark:text-white font-semibold flex items-center gap-2">
-                                      <Icon name="building-2" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                      <span>
-                                        {operationDetail.complaint.assigned_authority?.authority_name
-                                          ? `${operationDetail.complaint.assigned_authority.authority_name} (${operationDetail.complaint.assigned_authority.short_code})`
-                                          : (operationDetail.complaint.needs_review || operationDetail.complaint.department === 'Needs Review' ? 'Awaiting Authority Review' : operationDetail.complaint.department)}
-                                      </span>
-                                    </div>
-                                    {operationDetail.complaint.assigned_authority?.department && operationDetail.complaint.assigned_authority?.authority_name && (
-                                      <div className="text-[11px] text-slate-500 dark:text-slate-400 pl-6">
-                                        Department: <span className="text-slate-800 dark:text-slate-200 font-medium">{operationDetail.complaint.assigned_authority.department}</span>
-                                      </div>
-                                    )}
-                                    {operationDetail.complaint.assigned_authority?.jurisdiction && (
-                                      <div className="text-[11px] text-slate-500 dark:text-slate-400 pl-6 flex items-center gap-1.5">
-                                        <Icon name="map-pin" className="w-3.5 h-3.5 text-emerald-600" />
-                                        <span>Jurisdiction: {operationDetail.complaint.assigned_authority.jurisdiction}</span>
-                                        {operationDetail.complaint.assigned_authority.routing_method && (
-                                          <span className="font-mono text-[10px] text-slate-400">({operationDetail.complaint.assigned_authority.routing_method})</span>
-                                        )}
-                                      </div>
-                                    )}
-                                  </div>
-                                  <div className="sm:col-span-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
-                                    <div className="text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider">RECOMMENDED NEXT ACTION</div>
-                                    <p className="text-slate-800 dark:text-slate-200 mt-1 text-xs leading-relaxed">{operationDetail.recommended_action}</p>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* SIMULATED FIELD OFFICER WORKFLOW CONTROLS */}
-                              {(authUser?.role === 'officer' || authUser?.role === 'admin') && (
-                                <div data-testid="officer-workflow-controls" className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 space-y-5 shadow-sm">
-                                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
-                                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                                      <Icon name="briefcase" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                                      <span>SIMULATED FIELD OFFICER WORKFLOW</span>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                        Current Status: {operationDetail.complaint.status}
-                                      </span>
-                                      <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                                        Simulated Demo
-                                      </span>
-                                    </div>
-                                  </div>
-
-                                  {/* Acknowledge Button */}
-                                  {['Submitted', 'Assigned'].includes(operationDetail.complaint.status) && operationDetail.complaint.assigned_authority?.routing_status === 'assigned' && (
-                                    <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
-                                      <div>
-                                        <div className="text-xs font-bold text-slate-900 dark:text-white">Step 1: Acknowledge Assignment</div>
-                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Confirm authority ownership and dispatch inspection crew.</div>
-                                      </div>
-                                      <button
-                                        onClick={() => handleOfficerStatusUpdate('Acknowledged', 'Officer acknowledged incident and dispatched inspection team.')}
-                                        className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                                      >
-                                        <Icon name="check" className="w-4 h-4" />
-                                        <span>Acknowledge Incident</span>
-                                      </button>
-                                    </div>
-                                  )}
-
-                                  {/* Reopened Incident Reinspection Card */}
-                                  {operationDetail.complaint.status === 'Reopened - Needs Review' && (
-                                    <div className="p-5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 space-y-3">
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                          <span className="text-amber-700 dark:text-amber-300 font-bold text-xs uppercase tracking-wider">Citizen Dispute · Reinspection Required</span>
-                                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800 font-bold">
-                                            {operationDetail.complaint.citizen_verification?.outcome || 'not_fixed'}
-                                          </span>
-                                        </div>
-                                      </div>
-                                      <div className="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
-                                        <span className="font-semibold text-slate-900 dark:text-white">Citizen feedback: </span>
-                                        {operationDetail.complaint.citizen_verification?.note || operationDetail.complaint.review_reason || 'Citizen disputed resolution completion.'}
-                                      </div>
-                                      <div className="flex flex-wrap gap-2.5 pt-1">
-                                        <button
-                                          onClick={() => handleOfficerStatusUpdate('Acknowledged', 'Officer acknowledged citizen dispute and scheduled reinspection.')}
-                                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                                        >
-                                          <Icon name="check" className="w-4 h-4" />
-                                          <span>Acknowledge Reinspection</span>
-                                        </button>
-                                        <button
-                                          onClick={() => handleOfficerStatusUpdate('In Progress', 'Field team deployed to address citizen dispute.')}
-                                          className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                                        >
-                                          <Icon name="play" className="w-4 h-4" />
-                                          <span>Resume Field Work</span>
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* Start Work Button */}
-                                  {operationDetail.complaint.status === 'Acknowledged' && (
-                                    <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700">
-                                      <div>
-                                        <div className="text-xs font-bold text-slate-900 dark:text-white">Step 2: Mobilize Crew & Start Work</div>
-                                        <div className="text-[11px] text-slate-500 dark:text-slate-400">Deploy maintenance equipment to site.</div>
-                                      </div>
-                                      <button
-                                        onClick={() => handleOfficerStatusUpdate('In Progress', 'Field maintenance team deployed to site.')}
-                                        className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer"
-                                      >
-                                        <Icon name="play" className="w-4 h-4" />
-                                        <span>Start Field Work</span>
-                                      </button>
-                                    </div>
-                                  )}
-
-                                  {/* Rejected Incident Correction Card */}
-                                  {operationDetail.complaint.status === 'Rejected' && (
-                                    <div className="p-5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800 space-y-3">
-                                      <div className="flex items-center justify-between">
-                                        <div className="flex items-center gap-2">
-                                          <Icon name="alert-triangle" className="w-4 h-4 text-red-600" />
-                                          <span className="text-red-700 dark:text-red-300 font-bold text-xs uppercase tracking-wider">Admin Verification Rejected · Correction Required</span>
-                                        </div>
-                                      </div>
-                                      <div className="text-xs text-red-800 dark:text-red-200 bg-white dark:bg-slate-800 p-3 rounded-xl border border-red-200 dark:border-red-900/60">
-                                        <span className="font-semibold">Rejection Feedback: </span>
-                                        {operationDetail.complaint.rejection_reason || 'Resolution rejected by administrative reviewer. Correction is required before case can be verified.'}
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* In Progress Controls: Progress Note & Evidence Upload */}
-                                  {['In Progress', 'Resolution Submitted', 'Rejected'].includes(operationDetail.complaint.status) && (
-                                    <div className="space-y-4 pt-1">
-                                      {/* Progress Note Form */}
-                                      <div className="space-y-1.5">
-                                        <label className="block text-[10px] font-mono text-slate-500 dark:text-slate-400 uppercase">Field Progress Note</label>
-                                        <div className="flex gap-2">
-                                          <input
-                                            type="text"
-                                            placeholder="Add progress note (e.g. materials arriving at 2 PM)..."
-                                            value={officerProgressNote}
-                                            onChange={(e) => setOfficerProgressNote(e.target.value)}
-                                            className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 p-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                                          />
-                                          <button
-                                            onClick={handleOfficerProgressUpdate}
-                                            className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all shrink-0 cursor-pointer"
-                                          >
-                                            Add Note
-                                          </button>
-                                        </div>
-                                      </div>
-
-                                      {/* Upload Resolution Evidence Form */}
-                                      <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/40 p-4 space-y-3">
-                                        <div className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                                          <Icon name="camera" className="w-3.5 h-3.5" />
-                                          <span>Upload Completed Resolution Proof</span>
-                                        </div>
-                                        <div className="grid sm:grid-cols-2 gap-3">
-                                          <div>
-                                            <label className="block text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-1 uppercase">Completion Photograph</label>
-                                            <input
-                                              type="file"
-                                              accept="image/*"
-                                              onChange={(e) => setEvidenceFile(e.target.files?.[0] || null)}
-                                              className="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 dark:file:bg-emerald-950/50 file:text-emerald-700 dark:file:text-emerald-300 hover:file:bg-emerald-100 cursor-pointer"
-                                            />
-                                          </div>
-                                          <div>
-                                            <label className="block text-[10px] font-mono text-slate-500 dark:text-slate-400 mb-1 uppercase">Completion Notes</label>
-                                            <textarea
-                                              rows={2}
-                                              placeholder="Describe work performed on site..."
-                                              value={evidenceNote}
-                                              onChange={(e) => setEvidenceNote(e.target.value)}
-                                              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 text-xs text-slate-900 dark:text-white resize-none focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                                            />
-                                          </div>
-                                        </div>
-                                        <button
-                                          disabled={!evidenceFile || !evidenceNote.trim() || isUploadingEvidence}
-                                          onClick={handleEvidenceUpload}
-                                          className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                                        >
-                                          {isUploadingEvidence ? (
-                                            <span>Uploading & Verifying Image…</span>
-                                          ) : (
-                                            <>
-                                              <Icon name="upload" className="w-3.5 h-3.5" />
-                                              <span>{operationDetail.complaint.status === 'Rejected' ? 'Resubmit Corrected Evidence for Verification' : 'Submit Resolution Evidence for Citizen Verification'}</span>
-                                            </>
-                                          )}
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
-
-                                  {/* If already in Evidence Uploaded or Verification */}
-                                  {['Evidence Uploaded', 'Verification'].includes(operationDetail.complaint.status) && (
-                                    <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                      <span className="text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-2">
-                                        <Icon name="clock" className="w-4 h-4 text-emerald-600" />
-                                        <span>Evidence submitted. Awaiting citizen confirmation gate.</span>
-                                      </span>
-                                      {operationDetail.complaint.afterImage && (
-                                        <a href={operationDetail.complaint.afterImage} target="_blank" rel="noopener noreferrer" className="text-emerald-600 dark:text-emerald-400 font-medium text-xs hover:underline">
-                                          View proof photo ↗
-                                        </a>
-                                      )}
-                                    </div>
-                                  )}
-
-                                  {/* If Resolved and Verified */}
-                                  {operationDetail.complaint.status === 'Resolved' && (
-                                    <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 p-4 space-y-2 text-xs">
-                                      <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold flex items-center gap-2">
-                                          <Icon name="check-circle-2" className="w-4 h-4 text-emerald-600" />
-                                          <span>Resolution Verified & Case Closed.</span>
-                                        </span>
-                                        {operationDetail.complaint.afterImage && (
-                                          <a href={operationDetail.complaint.afterImage} target="_blank" rel="noopener noreferrer" className="text-emerald-600 dark:text-emerald-400 font-medium text-xs hover:underline">
-                                            View verified proof photo ↗
-                                          </a>
-                                        )}
-                                      </div>
-                                      {operationDetail.complaint.completion_description && (
-                                        <p className="text-slate-600 dark:text-slate-300 text-[11px]">
-                                          Notes: {operationDetail.complaint.completion_description}
-                                        </p>
-                                      )}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-
-                              <div className="grid lg:grid-cols-2 gap-6 pt-2">
-                                <div>
-                                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">MATCHED CONTRACTORS</div>
-                                  <div className="flex gap-2">
-                                    <select value={offerForm.contractor_id} onChange={e => setOfferForm({ ...offerForm, contractor_id: e.target.value })} className="min-w-0 flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
-                                      {operationDetail.contractor_matches.map(c => <option key={c.contractor_id} value={c.contractor_id} className="bg-white dark:bg-slate-800">{c.name} · {c.match_score}% Match · ★{c.rating}</option>)}
-                                    </select>
-                                    <input type="number" placeholder="Budget BDT" value={offerForm.budget_cap} onChange={e => setOfferForm({ ...offerForm, budget_cap: e.target.value })} className="w-28 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500" />
-                                    <button disabled={operationDetail.complaint.needs_review || operationDetail.offers.some(o => ['Sent','Accepted','In Progress','Proof Submitted','Approved'].includes(o.status))} onClick={assignContractor} className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer">Dispatch Order</button>
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wider">ACTIVE WORK ORDERS</div>
-                                  {operationDetail.offers.length ? (
-                                    <div className="space-y-3">
-                                      {operationDetail.offers.map(offer => (
-                                        <div key={offer.offer_id} className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-xl text-xs shadow-sm">
-                                          <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <div>
-                                              <span className="text-slate-900 dark:text-white font-bold">{offer.contractor_name}</span>
-                                              <span className="text-slate-500 dark:text-slate-400"> · BDT {Number(offer.budget_cap).toLocaleString()}</span>
-                                            </div>
-                                            <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${offer.status === 'Proof Submitted' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200' : offer.status === 'Approved' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>{offer.status}</span>
-                                          </div>
-                                          {offer.status === 'Proof Submitted' && (
-                                            <div className="mt-3 grid sm:grid-cols-[88px_1fr] gap-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/30 p-3">
-                                              {offer.after_image_url && <img src={absoluteMediaUrl(offer.after_image_url)} alt="Contractor completion evidence" className="h-20 w-full rounded-lg object-cover border border-slate-200 dark:border-slate-700" />}
-                                              <div className="space-y-2 min-w-0">
-                                                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">{offer.note || 'Completion proof submitted for final review.'}</p>
-                                                <a href={offer.report_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"><Icon name="external-link" className="w-3.5 h-3.5" />Open public Drive report</a>
-                                                <div className="flex flex-wrap gap-2 pt-1">
-                                                  <button onClick={() => changeOfferStatus(offer, 'In Progress', 'Final review requested changes; contractor must resubmit proof.')} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-100 transition-all cursor-pointer">Request changes</button>
-                                                  <button onClick={() => changeOfferStatus(offer, 'Approved', 'Final proof approved; contractor payment released.')} className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-all shadow-sm cursor-pointer">Approve & release payment</button>
-                                                </div>
-                                              </div>
-                                            </div>
-                                          )}
-                                          {offer.status === 'Approved' && <div className="mt-2 flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold"><Icon name="circle-check" className="w-4 h-4" /><span>Final review approved · Payment released</span></div>}
-                                          <div className="flex gap-2 mt-2">
-                                            {offer.status === 'Sent' && <button onClick={() => changeOfferStatus(offer, 'Accepted')} className="px-3 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold cursor-pointer">Accept</button>}
-                                            {offer.status === 'Accepted' && <button onClick={() => changeOfferStatus(offer, 'In Progress')} className="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold cursor-pointer">Start</button>}
-                                          </div>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  ) : (
-                                    <div className="text-xs text-slate-400 font-mono bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-xl shadow-sm">No contractor assigned yet.</div>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {/* DATA TABLE */}
-                      <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                        <table className="w-full text-left border-collapse">
-                          <thead>
-                            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                              <th className="py-4 px-6">{t.adminTableId}</th>
-                              <th className="py-4 px-6">{t.adminTableTitle}</th>
-                              <th className="py-4 px-6">{t.adminTableSeverity}</th>
-                              <th className="py-4 px-6">{t.adminTableAiConfidence}</th>
-                              <th className="py-4 px-6">{t.adminTableStatus}</th>
-                              <th className="py-4 px-6 text-right">{t.adminTableAction}</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
-                            {displayedAdminReports.map((item) => (
-                              <tr key={item.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                                <td className="py-4 px-6 font-mono font-bold text-emerald-600 dark:text-emerald-400">{item.id}</td>
-                                <td className="py-4 px-6">
-                                  <div className="font-semibold text-slate-900 dark:text-white">{item.category}</div>
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">{item.location}</div>
-                                  {item.assigned_authority?.short_code && (
-                                    <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
-                                      {item.assigned_authority.short_code} • {item.assigned_authority.department || item.department}
-                                    </div>
-                                  )}
-                                </td>
-                                <td className="py-4 px-6">
-                                  <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${item.severity === 'Critical'
-                                      ? 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-800'
-                                      : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
-                                    }`}>
-                                    {item.severity}
-                                  </span>
-                                </td>
-                                <td className="py-4 px-6 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                  {item.confidence}
-                                </td>
-                                <td className="py-4 px-6">
-                                  {item.status === 'Resolved' || item.admin_verified ? (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                                      Verified Resolved
-                                    </span>
-                                  ) : item.status === 'Rejected' ? (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
-                                      Rejected (Correction)
-                                    </span>
-                                  ) : item.status === 'Evidence Uploaded' ? (
-                                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                                      Awaiting Verification
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-700 dark:text-slate-300 font-medium font-mono">{item.status}</span>
-                                  )}
-                                </td>
-                                <td className="py-4 px-6 text-right">
-                                  <div className="flex justify-end gap-2">
-                                    {((item.needs_review && item.review_type === 'routing_uncertain') || item.status === 'Needs Review') && (
-                                      authUser?.role === 'admin' ? (
-                                        <button onClick={() => setReviewReport(item)} className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition-all shadow-sm cursor-pointer">Review AI</button>
-                                      ) : (
-                                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 text-[10px] font-semibold uppercase">Admin Review</span>
-                                      )
-                                    )}
-                                    {item.status === 'Reopened - Needs Review' && (
-                                      <span className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-[10px] font-bold uppercase">Disputed</span>
-                                    )}
-                                    <button
-                                      disabled={!nextOperationalStatus(item) || (item.needs_review && item.review_type === 'routing_uncertain') || item.status === 'Needs Review'}
-                                      onClick={() => nextOperationalStatus(item) && updateStatus(item, nextOperationalStatus(item))}
-                                      className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-30 font-semibold text-xs transition-all shadow-sm cursor-pointer"
-                                    >
-                                      {nextOperationalStatus(item) ? `→ ${nextOperationalStatus(item)}` : 'Await proof'}
-                                    </button>
-                                    <button
-                                      onClick={() => inspectIncident(item)}
-                                      className="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all cursor-pointer"
-                                    >
-                                      {lang === 'bn' ? 'কার্যক্ষেত্র' : 'Workspace'}
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                            ))}
-                            {!displayedAdminReports.length && (
-                              <tr>
-                                <td colSpan="6" className="py-12 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                                  No incidents match the active filter criteria.
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                />
               )
             )}
 
             {/* 8. DOCUMENTATION VIEW */}
             {activeTab === 'docs' && (
-              <DocsView
-                lang={lang}
-                onNavigate={(tab) => {
-                  if (tab === 'track') {
-                    setSelectedReport(null);
-                    setSubmittedReportId('');
-                  }
-                  setActiveTab(tab);
-                }}
-              />
+              <Suspense fallback={<LoadingState message={lang === 'bn' ? 'ডকুমেন্টেশন লোড হচ্ছে…' : 'Loading documentation…'} />}>
+                <DocsView
+                  lang={lang}
+                  onNavigate={(tab) => {
+                    if (tab === 'track') {
+                      setSelectedReport(null);
+                      setSubmittedReportId('');
+                    }
+                    setActiveTab(tab);
+                  }}
+                />
+              </Suspense>
             )}
-
+            </ErrorBoundary>
           </main>
 
           {/* FOOTER */}

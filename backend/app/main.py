@@ -174,12 +174,26 @@ async def api_root():
     return {"service": settings.app_name, "status": "ok", "health": "/api/health", "docs": "/docs"}
 
 
-@app.get("/", include_in_schema=False)
-async def frontend(request: Request):
+def _render_frontend_html(request: Request) -> HTMLResponse:
     base = settings.public_base_url.rstrip("/") or str(request.base_url).rstrip("/")
     frontend_file = BUILT_FRONTEND_DIR / "index.html" if (BUILT_FRONTEND_DIR / "index.html").exists() else PROJECT_ROOT / "index.html"
     html = frontend_file.read_text(encoding="utf-8").replace("__PUBLIC_BASE_URL__", base)
     return HTMLResponse(html)
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/report", include_in_schema=False)
+@app.get("/track", include_in_schema=False)
+@app.get("/track/{complaint_id}", include_in_schema=False)
+@app.get("/map", include_in_schema=False)
+@app.get("/admin", include_in_schema=False)
+@app.get("/admin/{subpath:path}", include_in_schema=False)
+@app.get("/authority", include_in_schema=False)
+@app.get("/authority/{subpath:path}", include_in_schema=False)
+@app.get("/community", include_in_schema=False)
+@app.get("/contractor", include_in_schema=False)
+async def frontend(request: Request):
+    return _render_frontend_html(request)
 
 
 @app.get("/robots.txt", include_in_schema=False)

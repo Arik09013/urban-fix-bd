@@ -1,40 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Icon from './Icon';
 import InteractiveBeforeAfter from './InteractiveBeforeAfter';
 import { api } from '../lib/api';
+import { formatLocation } from '../lib/formatters';
+import { ErrorBanner } from './StateFeedback';
 
-export const formatLocation = (loc) => {
-  if (!loc) return 'Location pending';
-  if (typeof loc === 'string') {
-    const trimmed = loc.trim();
-    return trimmed || 'Location pending';
-  }
-  if (typeof loc === 'object') {
-    if (typeof loc.area === 'string' && loc.area.trim()) {
-      return loc.area.trim();
-    }
-    if (typeof loc.address === 'string' && loc.address.trim()) {
-      return loc.address.trim();
-    }
-    if (typeof loc.name === 'string' && loc.name.trim()) {
-      return loc.name.trim();
-    }
-
-    const lat = loc.latitude !== undefined ? loc.latitude : loc.lat;
-    const lng = loc.longitude !== undefined ? loc.longitude : loc.lng;
-
-    if (lat !== undefined && lng !== undefined && lat !== null && lng !== null) {
-      const numLat = Number(lat);
-      const numLng = Number(lng);
-      if (Number.isFinite(numLat) && Number.isFinite(numLng)) {
-        return `${numLat}, ${numLng}`;
-      }
-    }
-
-    return 'Location pending';
-  }
-  return String(loc);
-};
+export { formatLocation };
 
 export default function AdminVerificationView({
   lang = 'en',
@@ -51,9 +22,13 @@ export default function AdminVerificationView({
   });
   const [statusFilter, setStatusFilter] = useState('pending');
   const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const requestSeqRef = useRef(0);
+  const showToastRef = useRef(showToast);
+  useEffect(() => { showToastRef.current = showToast; }, [showToast]);
 
   // Selected item for review/verification
   const [reviewItem, setReviewItem] = useState(null);
@@ -68,7 +43,9 @@ export default function AdminVerificationView({
   const [approvalNote, setApprovalNote] = useState('');
 
   const fetchQueue = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
+    setFetchError('');
     try {
       const params = new URLSearchParams({
         status: statusFilter,
@@ -76,22 +53,28 @@ export default function AdminVerificationView({
         limit: '10',
       });
       const res = await api(`/operations/verification-queue?${params.toString()}`);
-      const rawItems = res.items || [];
+      if (seq !== requestSeqRef.current) return;
+      const rawItems = Array.isArray(res?.items) ? res.items : [];
       const normalizedItems = rawItems.map((item) => ({
         ...item,
         id: item.complaint_id || item.id,
         location: formatLocation(item.location),
       }));
       setQueue(normalizedItems);
-      setTotalPages(res.total_pages || 1);
-      setTotalCount(res.total || 0);
-      if (res.stats) {
+      setTotalPages(res?.total_pages || 1);
+      setTotalCount(res?.total || 0);
+      if (res?.stats) {
         setStats(res.stats);
       }
     } catch (err) {
-      showToast(err.message || 'Failed to load verification queue.');
+      if (seq !== requestSeqRef.current) return;
+      const msg = err.message || 'Failed to load verification queue.';
+      setFetchError(msg);
+      showToastRef.current(msg);
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [statusFilter, page]);
 
@@ -267,6 +250,13 @@ export default function AdminVerificationView({
       </div>
 
       {/* QUEUE LIST */}
+      {fetchError && (
+        <ErrorBanner
+          title={lang === 'bn' ? 'যাচাইকরণ কিউ লোড করা যায়নি' : 'Could not load verification queue'}
+          message={fetchError}
+          onRetry={fetchQueue}
+        />
+      )}
       <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/60 dark:bg-slate-900/40">
           <div className="flex items-center gap-2">

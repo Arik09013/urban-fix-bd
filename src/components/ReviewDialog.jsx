@@ -5,9 +5,18 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
   const [form, setForm] = useState({ category: '', severity: '', department: '', reason: '' });
   const dialogRef = useRef(null);
   const onCloseRef = useRef(onClose);
-  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   useEffect(() => {
-    if (report) setForm({ category: report.category || '', severity: report.severity || '', department: report.department === 'Needs Review' ? '' : report.department || '', reason: '' });
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (report) {
+      setForm({
+        category: report.category || '',
+        severity: report.severity || '',
+        department: report.department === 'Needs Review' ? '' : report.department || '',
+        reason: '',
+      });
+    }
   }, [report]);
   useEffect(() => {
     if (!report) return undefined;
@@ -17,34 +26,79 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && !busy) onCloseRef.current();
       if (event.key !== 'Tab' || !dialog) return;
-      const controls = [...dialog.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])')];
+      const controls = [
+        ...dialog.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
+        ),
+      ];
       if (!controls.length) return;
       const first = controls[0];
       const last = controls[controls.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      }
+      if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', handleKeyDown);
-    return () => { document.removeEventListener('keydown', handleKeyDown); previousFocus?.focus?.(); };
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      previousFocus?.focus?.();
+    };
   }, [report, busy]);
+
   if (!report) return null;
-  const valid = form.category && form.severity && form.department.trim() && form.reason.trim().length >= 3;
+  const valid =
+    form.category && form.severity && form.department.trim() && form.reason.trim().length >= 3;
+
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/75 p-4" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}>
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="review-title" aria-describedby="review-description" className="w-full max-w-xl bg-surface-clean border-2 border-border-black shadow-[6px_6px_0px_var(--shadow-color)] rounded-lg p-6">
-        <div className="flex items-start justify-between gap-4">
+    <div
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+      role="presentation"
+      onMouseDown={(event) => event.target === event.currentTarget && !busy && onClose()}
+    >
+      <section
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="review-title"
+        aria-describedby="review-description"
+        className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-6"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
           <div>
-            <div className="text-xs font-mono font-bold uppercase text-accent-electric-cyan">Human review · {report.id}</div>
-            <h2 id="review-title" className="mt-1 text-xl font-headline font-black text-ink-primary">Confirm routing decision</h2>
+            <div className="text-xs font-mono font-semibold uppercase text-emerald-600 dark:text-emerald-400">
+              Human review · {report.id}
+            </div>
+            <h2 id="review-title" className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+              Confirm routing decision
+            </h2>
           </div>
-          <button onClick={onClose} aria-label="Close review" className="border-2 border-border-black bg-surface-clean text-ink-primary hover:bg-surface-container shadow-[2px_2px_0px_var(--shadow-color)] p-1.5 transition-colors cursor-pointer">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close review"
+            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 p-1.5 transition-colors cursor-pointer"
+          >
             <Icon name="x" className="h-4 w-4" />
           </button>
         </div>
-        <p id="review-description" className="mt-3 text-sm leading-6 text-ink-secondary">Review the evidence and correct the AI recommendation before this case can be assigned.</p>
+
+        <p id="review-description" className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          Review the evidence and correct the AI recommendation before this case is routed for operational dispatch.
+        </p>
+
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-xs font-mono font-bold uppercase text-ink-secondary">Category
-            <select value={form.category} onChange={e => setForm({...form, category:e.target.value})} className="glass-input mt-2 w-full rounded-lg p-3 text-sm text-ink-primary bg-surface-clean border-2 border-border-black">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Category
+            <select
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+            >
               <option>Road Infrastructure</option>
               <option>Waste Management</option>
               <option>Water Supply</option>
@@ -54,26 +108,54 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
               <option>Other</option>
             </select>
           </label>
-          <label className="text-xs font-mono font-bold uppercase text-ink-secondary">Severity
-            <select value={form.severity} onChange={e => setForm({...form, severity:e.target.value})} className="glass-input mt-2 w-full rounded-lg p-3 text-sm text-ink-primary bg-surface-clean border-2 border-border-black">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Severity
+            <select
+              value={form.severity}
+              onChange={(e) => setForm({ ...form, severity: e.target.value })}
+              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+            >
               <option>Critical</option>
               <option>High</option>
               <option>Medium</option>
               <option>Low</option>
             </select>
           </label>
-          <label className="sm:col-span-2 text-xs font-mono font-bold uppercase text-ink-secondary">Department
-            <input value={form.department} onChange={e => setForm({...form, department:e.target.value})} className="glass-input mt-2 w-full rounded-lg p-3 text-sm text-ink-primary bg-surface-clean border-2 border-border-black" placeholder="Responsible department" />
+          <label className="sm:col-span-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Department
+            <input
+              value={form.department}
+              onChange={(e) => setForm({ ...form, department: e.target.value })}
+              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              placeholder="Responsible department"
+            />
           </label>
-          <label className="sm:col-span-2 text-xs font-mono font-bold uppercase text-ink-secondary">Decision note
-            <textarea value={form.reason} onChange={e => setForm({...form, reason:e.target.value})} rows="3" className="glass-input mt-2 w-full resize-none rounded-lg p-3 text-sm text-ink-primary bg-surface-clean border-2 border-border-black" placeholder="Explain what was checked or corrected" />
+          <label className="sm:col-span-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Decision note
+            <textarea
+              value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              rows="3"
+              className="mt-1.5 w-full resize-none rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              placeholder="Explain what was checked or corrected"
+            />
           </label>
         </div>
-        <div className="mt-6 flex justify-end gap-3">
-          <button onClick={onClose} className="rounded-lg border-2 border-border-black bg-surface-clean px-4 py-2.5 text-sm font-mono font-bold text-ink-primary hover:bg-surface-container shadow-[2px_2px_0px_var(--shadow-color)] transition-all cursor-pointer">
+
+        <div className="mt-6 flex justify-end gap-2.5 pt-4 border-t border-slate-200 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+          >
             Cancel
           </button>
-          <button disabled={!valid || busy} onClick={() => onConfirm(form)} className="rounded-lg bg-primary-container text-on-primary-container border-2 border-border-black px-5 py-2.5 text-sm font-mono font-bold uppercase shadow-[3px_3px_0px_var(--shadow-color)] hover:shadow-[1px_1px_0px_var(--shadow-color)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all disabled:opacity-40 cursor-pointer">
+          <button
+            type="button"
+            disabled={!valid || busy}
+            onClick={() => onConfirm(form)}
+            className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 text-xs font-semibold shadow-xs transition-colors disabled:opacity-40 cursor-pointer"
+          >
             {busy ? 'Saving…' : 'Confirm review'}
           </button>
         </div>

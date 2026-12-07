@@ -12,17 +12,21 @@ export default function InteractiveBeforeAfter({
 
   if (!afterImage) {
     return (
-      <div className={`h-72 sm:h-80 w-full rounded-lg overflow-hidden relative border-2 border-border-black shadow-[4px_4px_0px_var(--shadow-color)] bg-surface ${className}`}>
+      <div
+        className={`h-72 sm:h-80 w-full rounded-xl overflow-hidden relative border border-slate-200 dark:border-slate-800 shadow-xs bg-slate-100 dark:bg-slate-900 ${className}`}
+      >
         {beforeImage ? (
           <img src={beforeImage} alt={altBefore} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-xs text-ink-subtle font-mono">
+          <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 font-mono">
             No photo evidence available
           </div>
         )}
-        <div className="absolute bottom-3.5 inset-x-3.5 bg-surface-clean/95 text-ink-primary border-2 border-border-black shadow-[3px_3px_0px_var(--shadow-color)] text-xs p-3 rounded-lg backdrop-blur-md flex items-center gap-2">
-          <Icon name="clock" className="w-4 h-4 text-status-warning-amber shrink-0" />
-          <span className="font-mono text-xs">Resolution in progress. Inspection proof photo will appear here when completed.</span>
+        <div className="absolute bottom-3 inset-x-3 bg-white/95 dark:bg-slate-900/95 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm text-xs p-3 rounded-lg backdrop-blur-md flex items-center gap-2">
+          <Icon name="clock" className="w-4 h-4 text-amber-500 shrink-0" />
+          <span className="text-xs">
+            Resolution in progress. Inspection proof photo will appear here when completed.
+          </span>
         </div>
       </div>
     );
@@ -31,35 +35,29 @@ export default function InteractiveBeforeAfter({
   return (
     <div
       data-testid="interactive-before-after"
-      className={`relative h-80 sm:h-96 w-full rounded-lg overflow-hidden select-none border-2 border-border-black shadow-[4px_4px_0px_var(--shadow-color)] bg-surface ${className}`}
+      className={`relative h-80 sm:h-96 w-full rounded-xl overflow-hidden select-none border border-slate-200 dark:border-slate-800 shadow-xs bg-slate-100 dark:bg-slate-900 ${className}`}
     >
       {/* AFTER IMAGE (BOTTOM) */}
       <img src={afterImage} alt={altAfter} className="absolute inset-0 w-full h-full object-cover" />
-      <div className="absolute top-3.5 right-3.5 bg-status-live-green text-on-primary-container border-2 border-border-black text-[10px] font-mono px-3 py-1 rounded shadow-[2px_2px_0px_var(--shadow-color)] font-bold">
+      <div className="absolute top-3 right-3 bg-emerald-600/95 text-white text-[10px] font-mono px-2.5 py-1 rounded-md shadow-sm font-semibold tracking-wide">
         AFTER RESOLUTION
       </div>
 
       {/* BEFORE IMAGE (TOP CLIPPED) */}
-      <div
-        className="absolute inset-0 overflow-hidden"
-        style={{ width: `${sliderPos}%` }}
-      >
+      <div className="absolute inset-0 overflow-hidden" style={{ width: `${sliderPos}%` }}>
         <img
           src={beforeImage}
           alt={altBefore}
           className="absolute inset-0 w-full h-full object-cover max-w-none"
           style={{ width: '100%', height: '100%' }}
         />
-        <div className="absolute top-3.5 left-3.5 bg-surface-container text-ink-primary border-2 border-border-black text-[10px] font-mono px-3 py-1 rounded shadow-[2px_2px_0px_var(--shadow-color)] font-bold">
+        <div className="absolute top-3 left-3 bg-slate-900/85 text-white text-[10px] font-mono px-2.5 py-1 rounded-md shadow-sm font-semibold tracking-wide">
           BEFORE REPORTED
         </div>
       </div>
 
       {/* SLIDER DIVIDER LINE & HANDLE */}
-      <div
-        className="before-after-divider"
-        style={{ left: `${sliderPos}%` }}
-      >
+      <div className="before-after-divider" style={{ left: `${sliderPos}%` }}>
         <div className="before-after-handle">
           <Icon name="move-horizontal" className="w-4 h-4 text-white stroke-[2.5]" />
         </div>
