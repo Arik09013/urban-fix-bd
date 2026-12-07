@@ -90,11 +90,7 @@ async def track_complaint(
         public_comp["rejection_reason"] = complaint.get("rejection_reason")
         public_comp["admin_verification"] = complaint.get("admin_verification")
 
-    offers = [
-        offer
-        for offer in await civic_repo.list_all("offers")
-        if offer.get("complaint_id") == complaint_id
-    ]
+    offers = await civic_repo.find_many("offers", {"complaint_id": complaint_id})
     return {
         "complaint": public_comp,
         "complaint_id": complaint["complaint_id"],

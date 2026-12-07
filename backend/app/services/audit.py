@@ -17,9 +17,13 @@ async def record_audit_event(
     source: str = "human",
     session=None,
 ) -> dict:
-    prior = [item for item in await civic_repo.list_all("audit_events") if item.get("entity_type") == entity_type and item.get("entity_id") == entity_id]
-    prior.sort(key=lambda item: str(item.get("created_at")))
-    previous_hash = prior[-1].get("event_hash") if prior else None
+    latest = await civic_repo.find_latest(
+        "audit_events",
+        {"entity_type": entity_type, "entity_id": entity_id},
+        sort_field="created_at",
+        session=session,
+    )
+    previous_hash = latest.get("event_hash") if latest else None
     event = {
         "event_id": public_id("AUD"),
         "entity_type": entity_type,

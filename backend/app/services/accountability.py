@@ -15,18 +15,18 @@ def _canonical_hash(value) -> str:
 async def build_accountability_receipt(complaint: dict) -> dict:
     public = public_complaint(complaint)
     incident_id = complaint.get("incident_id")
-    cluster = [
-        public_complaint(item) for item in await civic_repo.list_all("complaints")
-        if incident_id and item.get("incident_id") == incident_id
-    ] or [public]
-    offers = [
-        item for item in await civic_repo.list_all("offers")
-        if item.get("complaint_id") == complaint["complaint_id"]
-    ]
-    audit = [
-        item for item in await civic_repo.list_all("audit_events")
-        if item.get("entity_type") == "complaint" and item.get("entity_id") == complaint["complaint_id"]
-    ]
+    cluster_docs = (
+        await civic_repo.find_many("complaints", {"incident_id": incident_id})
+        if incident_id
+        else []
+    )
+    cluster = [public_complaint(item) for item in cluster_docs] or [public]
+    offers = await civic_repo.find_many("offers", {"complaint_id": complaint["complaint_id"]})
+    audit = await civic_repo.find_many(
+        "audit_events",
+        {"entity_type": "complaint", "entity_id": complaint["complaint_id"]},
+        sort=[("created_at", 1)],
+    )
     receipt = {
         "receipt_version": "1.0",
         "generated_at": now_utc(),

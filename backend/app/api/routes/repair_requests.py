@@ -1,9 +1,10 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, File, Form, UploadFile
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.db.repository import civic_repo, now_utc, public_id
+from app.schemas.complaint import validate_media_url
 from app.services.storage.cloudinary import store_upload
 from app.core.security import require_admin, require_user
 from app.services.audit import record_audit_event
@@ -35,12 +36,18 @@ class ProofCreate(BaseModel):
     gps_latitude: Optional[float] = Field(default=None, ge=-90, le=90)
     gps_longitude: Optional[float] = Field(default=None, ge=-180, le=180)
 
+    @field_validator("before_image_url", "after_image_url")
+    @classmethod
+    def _validate_proof_urls(cls, value: Optional[str]) -> Optional[str]:
+        return validate_media_url(value)
+
 
 @router.get("")
 async def list_repair_requests(user: dict = Depends(require_user)):
-    requests = await civic_repo.list_all("repair_requests")
-    if user["role"] != "admin":
-        requests = [item for item in requests if item.get("applicant_user_id") == user["user_id"]]
+    if user["role"] == "admin":
+        requests = await civic_repo.list_all("repair_requests")
+    else:
+        requests = await civic_repo.find_many("repair_requests", {"applicant_user_id": user["user_id"]})
     return {"requests": requests}
 
 
@@ -56,13 +63,21 @@ async def create_repair_request(payload: RepairRequestCreate, user: dict = Depen
     eligible, reason = volunteer_eligibility(complaint)
     if not eligible:
         raise HTTPException(status_code=403, detail=reason)
-    existing = [item for item in await civic_repo.list_all("repair_requests") if
-                item.get("applicant_user_id") == user["user_id"] and
-                item.get("complaint_id") == payload.complaint_id and
-                item.get("status") not in {"Rejected", "Completed"}]
+    existing = [
+        item
+        for item in await civic_repo.find_many(
+            "repair_requests",
+            {"applicant_user_id": user["user_id"], "complaint_id": payload.complaint_id},
+        )
+        if item.get("status") not in {"Rejected", "Completed"}
+    ]
     if existing:
         raise HTTPException(status_code=409, detail="You already have an active proposal for this problem")
-    assigned_offer = [item for item in await civic_repo.list_all("offers") if item.get("complaint_id") == payload.complaint_id and item.get("status") in {"Accepted", "In Progress", "Proof Submitted"}]
+    assigned_offer = [
+        item
+        for item in await civic_repo.find_many("offers", {"complaint_id": payload.complaint_id})
+        if item.get("status") in {"Accepted", "In Progress", "Proof Submitted"}
+    ]
     if assigned_offer:
         raise HTTPException(status_code=409, detail="This incident is already assigned to a professional contractor")
     timestamp = now_utc()
@@ -101,8 +116,16 @@ async def decide_repair_request(request_id: str, payload: DecisionCreate, _admin
     if payload.approved and payload.approved_budget is None:
         raise HTTPException(status_code=400, detail="Approved budget is required")
     if payload.approved:
-        competing = [item for item in await civic_repo.list_all("repair_requests") if item.get("complaint_id") == request.get("complaint_id") and item.get("request_id") != request_id and item.get("status") in {"Approved - Awaiting Work", "Proof Submitted - Awaiting Verification"}]
-        contractor_jobs = [item for item in await civic_repo.list_all("offers") if item.get("complaint_id") == request.get("complaint_id") and item.get("status") in {"Accepted", "In Progress", "Proof Submitted"}]
+        competing = [
+            item
+            for item in await civic_repo.find_many("repair_requests", {"complaint_id": request.get("complaint_id")})
+            if item.get("request_id") != request_id and item.get("status") in {"Approved - Awaiting Work", "Proof Submitted - Awaiting Verification"}
+        ]
+        contractor_jobs = [
+            item
+            for item in await civic_repo.find_many("offers", {"complaint_id": request.get("complaint_id")})
+            if item.get("status") in {"Accepted", "In Progress", "Proof Submitted"}
+        ]
         if competing or contractor_jobs:
             raise HTTPException(status_code=409, detail="This incident already has an active assignment")
     async with civic_repo.transaction() as session:
@@ -169,9 +192,11 @@ async def release_funds(request_id: str, _admin: dict = Depends(require_admin)):
     applicant = await civic_repo.find_one("users", "user_id", request["applicant_user_id"])
     if not applicant:
         raise HTTPException(status_code=409, detail="Community worker payment profile is unavailable")
-    payment = await release_community_payment(request, applicant)
     complaint = await civic_repo.find_one("complaints", "complaint_id", request["complaint_id"])
-    history = complaint.get("status_history", [])
+    if not complaint:
+        raise HTTPException(status_code=404, detail="Associated complaint not found")
+    payment = await release_community_payment(request, applicant)
+    history = list(complaint.get("status_history") or [])
     history.append({"status": "Resolved", "note": f"Community repair proof verified and funds released for {request_id}.", "at": now_utc()})
     async with civic_repo.transaction() as session:
         updated = await civic_repo.update_one("repair_requests", "request_id", request_id, {

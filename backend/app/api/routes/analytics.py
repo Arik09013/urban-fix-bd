@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.db.repository import civic_repo
 from app.services.analytics.calculations import build_dashboard_stats
+from app.services.evidence import safe_location_area
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
 
@@ -18,7 +19,7 @@ async def analytics_overview():
     categories = Counter(item.get("category", "Other") for item in complaints)
     severities = Counter(item.get("severity", "Medium") for item in complaints)
     departments = Counter(item.get("department", "Unassigned") for item in complaints)
-    areas = Counter(item.get("location", {}).get("area", "Unknown") for item in complaints)
+    areas = Counter((safe_location_area(item) or "Unknown") for item in complaints)
     channels = Counter(item.get("channel", "Portal") for item in complaints)
     resolved = sum(1 for item in complaints if item.get("status") == "Resolved")
     active = max(len(complaints) - resolved, 0)

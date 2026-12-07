@@ -1,10 +1,11 @@
 from contextlib import asynccontextmanager
 import json
 import logging
+import re
 import time
 from uuid import uuid4
 from fastapi import FastAPI, Request, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -47,8 +48,35 @@ app.add_middleware(
     allow_origins=[origin for origin in settings.cors_origins if settings.environment != "production" or origin != "null"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-CSRF-Token", "Idempotency-Key", "X-Hub-Signature-256", "X-Request-ID"],
+    allow_headers=[
+        "Authorization",
+        "Content-Type",
+        "X-CSRF-Token",
+        "X-Reporter-Token",
+        "Idempotency-Key",
+        "X-Hub-Signature-256",
+        "X-Request-ID",
+    ],
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    request_id = getattr(request.state, "request_id", None) or request.headers.get("X-Request-ID") or uuid4().hex
+    logger.exception(
+        json.dumps({
+            "event": "unhandled_exception",
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "error_type": type(exc).__name__,
+        })
+    )
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal server error", "request_id": request_id},
+        headers={"X-Request-ID": request_id},
+    )
 
 
 @app.middleware("http")
@@ -93,10 +121,16 @@ app.include_router(whatsapp.router)
 app.include_router(seo.router)
 @app.api_route("/uploads/{filename}", methods=["GET", "HEAD"], include_in_schema=False)
 async def get_secure_upload(filename: str, request: Request):
-    if ".." in filename or "/" in filename or "\\" in filename:
+    clean_name = filename.split("?")[0].strip()
+    if (
+        not clean_name
+        or ".." in clean_name
+        or "/" in filename
+        or "\\" in filename
+        or not re.fullmatch(r"[A-Za-z0-9._-]+", clean_name)
+    ):
         raise HTTPException(status_code=400, detail="Invalid filename")
 
-    clean_name = filename.split("?")[0].strip()
     file_path = (UPLOAD_DIR / clean_name).resolve()
     local_exists = file_path.is_relative_to(UPLOAD_DIR.resolve()) and file_path.is_file()
 

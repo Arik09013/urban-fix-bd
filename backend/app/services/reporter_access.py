@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
 
@@ -29,12 +28,16 @@ async def create_reporter_access(complaint_id: str, contact: str, channel: str =
 
 
 async def verify_reporter_access(complaint_id: str, token: str) -> dict | None:
+    if not token or not complaint_id:
+        return None
     owner = await civic_repo.find_one("report_owners", "token_hash", _hash(token))
     if not owner or owner.get("complaint_id") != complaint_id or owner.get("revoked"):
         return None
     expires = owner.get("expires_at")
     if isinstance(expires, str):
         expires = datetime.fromisoformat(expires.replace("Z", "+00:00"))
+    if expires and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
     if expires and expires < now_utc():
         return None
     return owner

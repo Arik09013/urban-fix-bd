@@ -48,6 +48,7 @@ from app.services.workflow import (
     spam_limited_increment,
 )
 from app.services.audit import record_audit_event
+from app.services.evidence import build_evidence_update
 from app.services.lifecycle import InvalidTransition, transition_changes
 from app.services.privacy import public_complaint
 from app.services.volunteer_safety import volunteer_eligibility
@@ -57,6 +58,7 @@ from app.services.routing.registry import get_authority
 
 router = APIRouter(prefix="/api/complaints", tags=["complaints"])
 intake_attempts: dict[str, deque] = defaultdict(deque)
+analyze_attempts: dict[str, deque] = defaultdict(deque)
 ANALYSIS_TOKEN_TTL_SECONDS = 15 * 60
 
 
@@ -68,11 +70,12 @@ async def _save_contractor_rating(complaint: dict, source: str, score: int):
         raise HTTPException(status_code=409, detail="Completed work evidence is required before rating")
     ratings = dict(complaint.get("contractor_ratings") or {})
     ratings[source] = score
-    updated = await civic_repo.update_one("complaints", "complaint_id", complaint["complaint_id"], {"contractor_ratings": ratings})
-    relevant = [item for item in await civic_repo.list_all("complaints") if item.get("assigned_contractor_id") == contractor_id]
-    scores = [value for item in relevant for value in (item.get("contractor_ratings") or {}).values() if isinstance(value, (int, float))]
-    if scores:
-        await civic_repo.update_one("contractors", "contractor_id", contractor_id, {"rating": round(sum(scores) / len(scores), 2), "rating_count": len(scores)})
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one("complaints", "complaint_id", complaint["complaint_id"], {"contractor_ratings": ratings}, session=session)
+        relevant = await civic_repo.find_many("complaints", {"assigned_contractor_id": contractor_id}, session=session)
+        scores = [value for item in relevant for value in (item.get("contractor_ratings") or {}).values() if isinstance(value, (int, float))]
+        if scores:
+            await civic_repo.update_one("contractors", "contractor_id", contractor_id, {"rating": round(sum(scores) / len(scores), 2), "rating_count": len(scores)}, session=session)
     return updated
 
 
@@ -125,16 +128,30 @@ def check_intake_rate(request: Request) -> None:
     intake_attempts[key].append(now_utc())
 
 
+def check_analyze_rate(request: Request) -> None:
+    key = request.client.host if request.client else "unknown"
+    cutoff = now_utc() - timedelta(minutes=10)
+    while analyze_attempts[key] and analyze_attempts[key][0] < cutoff:
+        analyze_attempts[key].popleft()
+    if len(analyze_attempts[key]) >= 40:
+        raise HTTPException(status_code=429, detail="Too many AI analysis requests from this network. Please retry shortly.")
+    analyze_attempts[key].append(now_utc())
+
+
 @router.post("/analyze")
 async def analyze_evidence(
+    request: Request,
     description: str = Form(default="Civic issue shown in the uploaded evidence"),
     category_hint: Optional[str] = Form(default=None),
     image: Optional[UploadFile] = File(default=None),
 ):
     """Upload evidence and preview the AI triage before creating a complaint."""
+    check_analyze_rate(request)
     if image and image.content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
         raise HTTPException(status_code=415, detail="Only JPEG, PNG, WebP, and GIF images are supported")
     image_bytes = await image.read() if image else None
+    if image is not None and not image_bytes:
+        raise HTTPException(status_code=422, detail="Uploaded image file is empty")
     upload_limit_mb = min(settings.max_upload_mb, 4) if settings.environment == "production" else settings.max_upload_mb
     if image_bytes and len(image_bytes) > upload_limit_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"Image exceeds the {upload_limit_mb} MB upload limit")
@@ -341,6 +358,8 @@ async def _create_complaint(payload: ComplaintCreate, analysis_override: dict | 
         ],
     }
     complaint["analysis_source"] = analysis.get("analysis_source", "unknown")
+    complaint["ai_status"] = analysis.get("ai_status", "completed")
+    complaint["recommended_action"] = analysis.get("recommended_action")
     complaint["analysis_warning"] = analysis.get("analysis_warning")
     complaint["is_civic_issue"] = analysis.get("is_civic_issue", True)
     complaint["detected_language"] = analysis.get("detected_language", "English")
@@ -350,7 +369,7 @@ async def _create_complaint(payload: ComplaintCreate, analysis_override: dict | 
     complaint["volunteer_eligibility_reason"] = eligibility_reason
     created = await civic_repo.insert_one("complaints", complaint)
     if linked_report:
-        cluster = [item for item in await civic_repo.list_all("complaints") if item.get("incident_id") == incident_id]
+        cluster = await civic_repo.find_many("complaints", {"incident_id": incident_id})
         cluster_size = len(cluster)
         for member in cluster:
             member_score, member_breakdown = calculate_priority(
@@ -496,8 +515,9 @@ async def update_complaint_status(complaint_id: str, payload: ComplaintStatusUpd
     if payload.status == "Resolved":
         due = complaint.get("sla_due_at")
         if isinstance(due, str):
-            from datetime import datetime
             due = datetime.fromisoformat(due.replace("Z", "+00:00"))
+        if due and due.tzinfo is None:
+            due = due.replace(tzinfo=timezone.utc)
         changes["sla_status"] = "Met" if due and now_utc() <= due else "Breached"
         changes["sla_remaining_label"] = "SLA completed"
         sla_history.append({"event": "SLA Completed", "at": now_utc(), "result": changes["sla_status"]})
@@ -506,22 +526,26 @@ async def update_complaint_status(complaint_id: str, payload: ComplaintStatusUpd
         changes.update(snapshot)
         sla_history.append({"event": "SLA Recalculated", "at": now_utc(), "status": snapshot["sla_status"], "due_at": snapshot["sla_due_at"], "reason": f"Status changed to {payload.status}; original SLA start preserved."})
     changes["sla_history"] = sla_history
-    updated = await civic_repo.update_one(
-        "complaints",
-        "complaint_id",
-        complaint_id,
-        changes,
-    )
-    await record_audit_event("complaint", complaint_id, "status_transition", user, {"status": complaint.get("status")}, {"status": payload.status}, payload.note)
-    if complaint.get("status") == "Reopened - Needs Review" and payload.status in {"Acknowledged", "In Progress"}:
-        action = "reinspection_acknowledged" if payload.status == "Acknowledged" else "reinspection_started"
-        await record_audit_event("complaint", complaint_id, action, user, {"status": complaint.get("status"), "review_type": complaint.get("review_type")}, {"status": payload.status, "needs_review": False}, payload.note)
-    if payload.status == "Acknowledged":
-        await record_audit_event("complaint", complaint_id, "complaint_acknowledged", user, {"status": complaint.get("status")}, {"status": "Acknowledged"}, payload.note)
-    elif payload.status == "In Progress":
-        await record_audit_event("complaint", complaint_id, "work_started", user, {"status": complaint.get("status")}, {"status": "In Progress"}, payload.note)
-    elif payload.status == "Resolution Submitted":
-        await record_audit_event("complaint", complaint_id, "resolution_submitted", user, {"status": complaint.get("status")}, {"status": "Resolution Submitted"}, payload.note)
+    expected_status = complaint.get("status")
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one_conditional(
+            "complaints",
+            {"complaint_id": complaint_id, "status": expected_status},
+            changes,
+            session=session,
+        )
+        if not updated:
+            raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+        await record_audit_event("complaint", complaint_id, "status_transition", user, {"status": expected_status}, {"status": payload.status}, payload.note, session=session)
+        if expected_status == "Reopened - Needs Review" and payload.status in {"Acknowledged", "In Progress"}:
+            action = "reinspection_acknowledged" if payload.status == "Acknowledged" else "reinspection_started"
+            await record_audit_event("complaint", complaint_id, action, user, {"status": expected_status, "review_type": complaint.get("review_type")}, {"status": payload.status, "needs_review": False}, payload.note, session=session)
+        if payload.status == "Acknowledged":
+            await record_audit_event("complaint", complaint_id, "complaint_acknowledged", user, {"status": expected_status}, {"status": "Acknowledged"}, payload.note, session=session)
+        elif payload.status == "In Progress":
+            await record_audit_event("complaint", complaint_id, "work_started", user, {"status": expected_status}, {"status": "In Progress"}, payload.note, session=session)
+        elif payload.status == "Resolution Submitted":
+            await record_audit_event("complaint", complaint_id, "resolution_submitted", user, {"status": expected_status}, {"status": "Resolution Submitted"}, payload.note, session=session)
     return updated
 
 
@@ -546,26 +570,29 @@ async def update_complaint_progress(complaint_id: str, payload: ComplaintProgres
         "actor_id": user.get("user_id"),
         "actor_role": user.get("role"),
     })
-    updated = await civic_repo.update_one(
-        "complaints",
-        "complaint_id",
-        complaint_id,
-        {
-            "status_history": history,
-            "last_progress_note": payload.note,
-            "last_progress_at": now,
-            "updated_at": now,
-        },
-    )
-    await record_audit_event(
-        "complaint",
-        complaint_id,
-        "progress_update",
-        user,
-        None,
-        {"note": payload.note},
-        payload.note,
-    )
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one(
+            "complaints",
+            "complaint_id",
+            complaint_id,
+            {
+                "status_history": history,
+                "last_progress_note": payload.note,
+                "last_progress_at": now,
+                "updated_at": now,
+            },
+            session=session,
+        )
+        await record_audit_event(
+            "complaint",
+            complaint_id,
+            "progress_update",
+            user,
+            None,
+            {"note": payload.note},
+            payload.note,
+            session=session,
+        )
     return updated
 
 
@@ -657,6 +684,21 @@ async def officer_override(complaint_id: str, payload: OfficerOverride, _admin: 
                 "assigned_at": now_utc().isoformat(),
             })
     elif final_department and final_department != "Needs Review":
+        if not assigned_authority.get("authority_id"):
+            loc = complaint.get("location") if isinstance(complaint.get("location"), dict) else {}
+            rerouted = route_complaint(
+                category=final_category,
+                latitude=loc.get("latitude"),
+                longitude=loc.get("longitude"),
+                area=loc.get("area") or "",
+            )
+            if rerouted.get("authority_id"):
+                assigned_authority.update({
+                    "authority_id": rerouted["authority_id"],
+                    "authority_name": rerouted.get("authority_name"),
+                    "short_code": rerouted.get("short_code"),
+                    "jurisdiction": rerouted.get("jurisdiction"),
+                })
         assigned_authority.update({
             "department": final_department,
             "routing_status": "assigned",
@@ -713,21 +755,26 @@ async def officer_override(complaint_id: str, payload: OfficerOverride, _admin: 
     if initial_authority:
         update_doc["initial_assigned_authority"] = initial_authority
 
-    updated = await civic_repo.update_one(
-        "complaints",
-        "complaint_id",
-        complaint_id,
-        update_doc,
-    )
-    await record_audit_event(
-        "complaint",
-        complaint_id,
-        "ai_override",
-        _admin,
-        {"category": complaint.get("category"), "severity": complaint.get("severity"), "department": complaint.get("department"), "authority_id": (complaint.get("assigned_authority") or {}).get("authority_id")},
-        {"category": final_category, "severity": final_severity, "department": final_department, "authority_id": assigned_authority.get("authority_id")},
-        payload.reason,
-    )
+    expected_status = complaint.get("status")
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one_conditional(
+            "complaints",
+            {"complaint_id": complaint_id, "status": expected_status},
+            update_doc,
+            session=session,
+        )
+        if not updated:
+            raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+        await record_audit_event(
+            "complaint",
+            complaint_id,
+            "ai_override",
+            _admin,
+            {"category": complaint.get("category"), "severity": complaint.get("severity"), "department": complaint.get("department"), "authority_id": (complaint.get("assigned_authority") or {}).get("authority_id")},
+            {"category": final_category, "severity": final_severity, "department": final_department, "authority_id": assigned_authority.get("authority_id")},
+            payload.reason,
+            session=session,
+        )
     return updated
 
 
@@ -740,73 +787,38 @@ async def attach_resolution_evidence(complaint_id: str, payload: ResolutionEvide
         assigned = complaint.get("assigned_authority") or {}
         if assigned.get("authority_id") != user.get("authority_id"):
             raise HTTPException(status_code=403, detail="Officers cannot submit evidence for complaints assigned to other authorities")
-    if complaint.get("status") not in {"In Progress", "Resolution Submitted", "Evidence Uploaded", "Rejected"}:
+    expected_status = complaint.get("status")
+    if expected_status not in {"In Progress", "Resolution Submitted", "Evidence Uploaded", "Rejected"}:
         raise HTTPException(status_code=409, detail="Evidence can only be uploaded after work is in progress or resolution is submitted")
-    history = list(complaint.get("status_history", []))
-    uploader_name = payload.uploaded_by or user.get("name") or user.get("username") or user.get("user_id")
-    now = now_utc()
-    now_iso = now.isoformat() if hasattr(now, "isoformat") else str(now)
-    if complaint.get("status") in {"In Progress", "Rejected"}:
-        history.append({
-            "status": "Resolution Submitted",
-            "note": "Field team submitted work for verification." if complaint.get("status") == "In Progress" else "Field team resubmitted corrected work evidence.",
-            "at": now,
-            "actor_id": user["user_id"],
-            "actor_role": user["role"],
-        })
-    history.append({"status": "Evidence Uploaded", "note": payload.completion_note, "at": now, "uploaded_by": uploader_name, "actor_id": user["user_id"], "actor_role": user["role"]})
-    approvals = dict(complaint.get("resolution_approvals") or {})
-    approvals["officer_submission"] = True
-    if not complaint.get("assigned_contractor_id"):
-        approvals.pop("contractor", None)
 
-    # Maintain evidence version history
-    evidence_versions = list(complaint.get("evidence_versions") or [])
-    for ev in evidence_versions:
-        if ev.get("verification_status") == "pending":
-            ev["verification_status"] = "superseded"
-    version_num = len(evidence_versions) + 1
-
-    version_record = {
-        "version": version_num,
-        "image_url": payload.after_image_url,
-        "after_image_url": payload.after_image_url,
-        "url": payload.after_image_url,
-        "completion_note": payload.completion_note,
-        "completion_notes": payload.completion_note,
-        "uploaded_by": uploader_name,
-        "uploaded_at": now_iso,
-        "actor_id": user.get("user_id"),
-        "actor_role": user.get("role"),
-        "verification_status": "pending",
-        "admin_feedback": None,
-    }
-    if payload.gps_latitude is not None and payload.gps_longitude is not None:
-        version_record["gps"] = {"latitude": payload.gps_latitude, "longitude": payload.gps_longitude}
-    evidence_versions.append(version_record)
-
-    updated = await civic_repo.update_one(
-        "complaints",
-        "complaint_id",
-        complaint_id,
-        {
-            "status": "Evidence Uploaded",
-            "resolution_evidence": version_record,
-            "evidence_versions": evidence_versions,
-            "current_evidence_version": version_num,
-            "after_image_url": payload.after_image_url,
-            "completion_notes": payload.completion_note,
-            "officer_evidence_submitted": True,
-            "work_completed_at": complaint.get("work_completed_at") or now,
-            "rejection_reason": None,
-            "admin_verified": False,
-            "resolution_approvals": approvals,
-            "status_history": history,
-            "resolution_submitted_at": complaint.get("resolution_submitted_at") or now,
-            "updated_at": now,
-        },
+    changes, _, version_num = build_evidence_update(
+        complaint,
+        image_url=payload.after_image_url,
+        completion_note=payload.completion_note,
+        user=user,
+        uploaded_by=payload.uploaded_by,
+        gps_latitude=payload.gps_latitude,
+        gps_longitude=payload.gps_longitude,
     )
-    await record_audit_event("complaint", complaint_id, "resolution_evidence_uploaded", user, {"status": complaint.get("status")}, {"status": "Evidence Uploaded", "evidence_url": payload.after_image_url, "version": version_num}, payload.completion_note)
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one_conditional(
+            "complaints",
+            {"complaint_id": complaint_id, "status": expected_status},
+            changes,
+            session=session,
+        )
+        if not updated:
+            raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+        await record_audit_event(
+            "complaint",
+            complaint_id,
+            "resolution_evidence_uploaded",
+            user,
+            {"status": expected_status},
+            {"status": "Evidence Uploaded", "evidence_url": payload.after_image_url, "version": version_num},
+            payload.completion_note,
+            session=session,
+        )
     return updated
 
 
@@ -826,87 +838,38 @@ async def upload_resolution_evidence(
         assigned = complaint.get("assigned_authority") or {}
         if assigned.get("authority_id") != user.get("authority_id"):
             raise HTTPException(status_code=403, detail="Officers cannot submit evidence for complaints assigned to other authorities")
-    if complaint.get("status") not in {"In Progress", "Resolution Submitted", "Evidence Uploaded", "Rejected"}:
+    expected_status = complaint.get("status")
+    if expected_status not in {"In Progress", "Resolution Submitted", "Evidence Uploaded", "Rejected"}:
         raise HTTPException(status_code=409, detail="Evidence can only be uploaded after work is in progress or resolution is submitted")
 
     image_url = await store_upload(image)
-    uploader_name = user.get("name") or user.get("username") or user.get("user_id")
-    now = now_utc()
-    now_iso = now.isoformat() if hasattr(now, "isoformat") else str(now)
-    history = list(complaint.get("status_history", []))
-    if complaint.get("status") in {"In Progress", "Rejected"}:
-        history.append({
-            "status": "Resolution Submitted",
-            "note": "Field team submitted work for verification." if complaint.get("status") == "In Progress" else "Field team resubmitted corrected work evidence.",
-            "at": now,
-            "actor_id": user["user_id"],
-            "actor_role": user["role"],
-        })
-    history.append({
-        "status": "Evidence Uploaded",
-        "note": completion_note,
-        "at": now,
-        "uploaded_by": uploader_name,
-        "actor_id": user["user_id"],
-        "actor_role": user["role"],
-    })
-
-    # Maintain evidence version history
-    evidence_versions = list(complaint.get("evidence_versions") or [])
-    for ev in evidence_versions:
-        if ev.get("verification_status") == "pending":
-            ev["verification_status"] = "superseded"
-    version_num = len(evidence_versions) + 1
-
-    version_record = {
-        "version": version_num,
-        "image_url": image_url,
-        "after_image_url": image_url,
-        "url": image_url,
-        "completion_note": completion_note,
-        "completion_notes": completion_note,
-        "uploaded_by": uploader_name,
-        "uploaded_at": now_iso,
-        "actor_id": user["user_id"],
-        "actor_role": user["role"],
-        "verification_status": "pending",
-        "admin_feedback": None,
-    }
-    if gps_latitude is not None and gps_longitude is not None:
-        version_record["gps"] = {"latitude": gps_latitude, "longitude": gps_longitude}
-    evidence_versions.append(version_record)
-
-    approvals = dict(complaint.get("resolution_approvals") or {})
-    approvals["officer_submission"] = True
-    if not complaint.get("assigned_contractor_id"):
-        approvals.pop("contractor", None)
-
-    changes = {
-        "status": "Evidence Uploaded",
-        "resolution_evidence": version_record,
-        "evidence_versions": evidence_versions,
-        "current_evidence_version": version_num,
-        "after_image_url": image_url,
-        "completion_notes": completion_note,
-        "officer_evidence_submitted": True,
-        "work_completed_at": complaint.get("work_completed_at") or now,
-        "rejection_reason": None,
-        "admin_verified": False,
-        "resolution_approvals": approvals,
-        "status_history": history,
-        "resolution_submitted_at": complaint.get("resolution_submitted_at") or now,
-        "updated_at": now,
-    }
-    updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, changes)
-    await record_audit_event(
-        "complaint",
-        complaint_id,
-        "resolution_evidence_uploaded",
-        user,
-        {"status": complaint.get("status")},
-        {"status": "Evidence Uploaded", "evidence_url": image_url, "version": version_num},
-        completion_note,
+    changes, _, version_num = build_evidence_update(
+        complaint,
+        image_url=image_url,
+        completion_note=completion_note,
+        user=user,
+        gps_latitude=gps_latitude,
+        gps_longitude=gps_longitude,
     )
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one_conditional(
+            "complaints",
+            {"complaint_id": complaint_id, "status": expected_status},
+            changes,
+            session=session,
+        )
+        if not updated:
+            raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+        await record_audit_event(
+            "complaint",
+            complaint_id,
+            "resolution_evidence_uploaded",
+            user,
+            {"status": expected_status},
+            {"status": "Evidence Uploaded", "evidence_url": image_url, "version": version_num},
+            completion_note,
+            session=session,
+        )
     return updated
 
 
@@ -924,7 +887,7 @@ async def update_evidence_note(complaint_id: str, payload: EvidenceEditRequest, 
 
     now = now_utc()
     now_iso = now.isoformat() if hasattr(now, "isoformat") else str(now)
-    evidence_versions = list(complaint.get("evidence_versions") or [])
+    evidence_versions = [dict(ev) for ev in (complaint.get("evidence_versions") or [])]
     if evidence_versions:
         evidence_versions[-1]["completion_note"] = payload.completion_note
         evidence_versions[-1]["completion_notes"] = payload.completion_note
@@ -940,8 +903,9 @@ async def update_evidence_note(complaint_id: str, payload: EvidenceEditRequest, 
         "evidence_versions": evidence_versions,
         "updated_at": now,
     }
-    updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, changes)
-    await record_audit_event("complaint", complaint_id, "evidence_note_updated", user, {"completion_notes": complaint.get("completion_notes")}, {"completion_notes": payload.completion_note}, payload.completion_note)
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, changes, session=session)
+        await record_audit_event("complaint", complaint_id, "evidence_note_updated", user, {"completion_notes": complaint.get("completion_notes")}, {"completion_notes": payload.completion_note}, payload.completion_note, session=session)
     return updated
 
 
@@ -1041,14 +1005,15 @@ async def resolution_approval(complaint_id: str, payload: ResolutionApprovalCrea
         "stakeholder": payload.stakeholder,
         "at": now_utc(),
     })
-    updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, {
-        "resolution_approvals": approvals,
-        "fully_verified": all_approved,
-        "status": "Resolved" if all_approved and complaint.get("resolution_evidence") else complaint.get("status"),
-        "resolved_at": now_utc() if all_approved and complaint.get("resolution_evidence") else complaint.get("resolved_at"),
-        "status_history": history,
-    })
-    await record_audit_event("complaint", complaint_id, "resolution_approval_updated", user, {"approvals": complaint.get("resolution_approvals", {})}, {"approvals": approvals, "fully_verified": all_approved}, payload.note, source="human")
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, {
+            "resolution_approvals": approvals,
+            "fully_verified": all_approved,
+            "status": "Resolved" if all_approved and complaint.get("resolution_evidence") else complaint.get("status"),
+            "resolved_at": now_utc() if all_approved and complaint.get("resolution_evidence") else complaint.get("resolved_at"),
+            "status_history": history,
+        }, session=session)
+        await record_audit_event("complaint", complaint_id, "resolution_approval_updated", user, {"approvals": complaint.get("resolution_approvals", {})}, {"approvals": approvals, "fully_verified": all_approved}, payload.note, source="human", session=session)
     return updated
 
 
@@ -1141,36 +1106,49 @@ async def reporter_verification(complaint_id: str, payload: ReporterVerification
     if status == "Reopened - Needs Review":
         changes["reopened_at"] = timestamp
         changes["previous_resolution_evidence"] = complaint.get("resolution_evidence")
-    updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, changes)
-    await civic_repo.update_one("report_owners", "owner_id", owner["owner_id"], {
-        "verification_count": owner.get("verification_count", 0) + 1,
-        "last_verified_at": timestamp,
-    })
-    await record_audit_event(
-        "complaint", complaint_id, "reporter_verification",
-        {"user_id": owner["owner_id"], "role": "reporter"},
-        {"status": complaint.get("status")},
-        {"status": status, "outcome": payload.outcome}, payload.note, source="reporter-token",
-    )
-    if positive:
-        await record_audit_event(
-            "complaint", complaint_id, "citizen_confirmed",
-            {"user_id": owner["owner_id"], "role": "reporter"},
-            {"status": complaint.get("status")},
-            {"status": "Resolved", "outcome": "fixed"}, payload.note, source="reporter-token",
+    expected_status = complaint.get("status")
+    async with civic_repo.transaction() as session:
+        updated = await civic_repo.update_one_conditional(
+            "complaints",
+            {"complaint_id": complaint_id, "status": expected_status},
+            changes,
+            session=session,
         )
-    else:
+        if not updated:
+            raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+        await civic_repo.update_one("report_owners", "owner_id", owner["owner_id"], {
+            "verification_count": owner.get("verification_count", 0) + 1,
+            "last_verified_at": timestamp,
+        }, session=session)
         await record_audit_event(
-            "complaint", complaint_id, "citizen_rejected",
+            "complaint", complaint_id, "reporter_verification",
             {"user_id": owner["owner_id"], "role": "reporter"},
-            {"status": complaint.get("status")},
+            {"status": expected_status},
             {"status": status, "outcome": payload.outcome}, payload.note, source="reporter-token",
+            session=session,
         )
-        await record_audit_event(
-            "complaint", complaint_id, "complaint_reopened",
-            {"user_id": owner["owner_id"], "role": "reporter"},
-            {"status": complaint.get("status")},
-            {"status": status, "outcome": payload.outcome}, payload.note, source="reporter-token",
-        )
+        if positive:
+            await record_audit_event(
+                "complaint", complaint_id, "citizen_confirmed",
+                {"user_id": owner["owner_id"], "role": "reporter"},
+                {"status": expected_status},
+                {"status": "Resolved", "outcome": "fixed"}, payload.note, source="reporter-token",
+                session=session,
+            )
+        else:
+            await record_audit_event(
+                "complaint", complaint_id, "citizen_rejected",
+                {"user_id": owner["owner_id"], "role": "reporter"},
+                {"status": expected_status},
+                {"status": status, "outcome": payload.outcome}, payload.note, source="reporter-token",
+                session=session,
+            )
+            await record_audit_event(
+                "complaint", complaint_id, "complaint_reopened",
+                {"user_id": owner["owner_id"], "role": "reporter"},
+                {"status": expected_status},
+                {"status": status, "outcome": payload.outcome}, payload.note, source="reporter-token",
+                session=session,
+            )
     return public_complaint(updated)
 

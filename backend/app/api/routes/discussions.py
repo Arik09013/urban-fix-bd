@@ -40,7 +40,22 @@ async def upvote_discussion(post_id: str, user: dict = Depends(require_user)):
     post = await civic_repo.find_one("discussions", "post_id", post_id)
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-    if await civic_repo.find_one("discussion_votes", "vote_key", f"{post_id}:{user['user_id']}"):
+    vote_key = f"{post_id}:{user['user_id']}"
+    if await civic_repo.find_one("discussion_votes", "vote_key", vote_key):
         raise HTTPException(status_code=409, detail="You already upvoted this post")
-    await civic_repo.insert_one("discussion_votes", {"vote_key": f"{post_id}:{user['user_id']}", "post_id": post_id, "user_id": user["user_id"], "created_at": now_utc()})
-    return await civic_repo.update_one("discussions", "post_id", post_id, {"upvotes": post.get("upvotes", 0) + 1})
+    try:
+        async with civic_repo.transaction() as session:
+            if await civic_repo.find_one("discussion_votes", "vote_key", vote_key, session=session):
+                raise HTTPException(status_code=409, detail="You already upvoted this post")
+            await civic_repo.insert_one(
+                "discussion_votes",
+                {"vote_key": vote_key, "post_id": post_id, "user_id": user["user_id"], "created_at": now_utc()},
+                session=session,
+            )
+            return await civic_repo.increment_field("discussions", "post_id", post_id, "upvotes", 1, session=session)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        if "duplicate" in str(exc).lower() or "E11000" in str(exc):
+            raise HTTPException(status_code=409, detail="You already upvoted this post") from exc
+        raise

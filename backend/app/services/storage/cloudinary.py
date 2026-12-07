@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from io import BytesIO
 import logging
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
@@ -18,6 +19,7 @@ IMAGE_SIGNATURES = {
     "image/webp": (b"RIFF",),
 }
 SAFE_SUFFIX = {"image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp"}
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
 
 _last_storage_error: str | None = None
@@ -114,17 +116,45 @@ def is_safe_evidence_url(url: str) -> bool:
     )
 
 
+def _sanitize_and_reencode_image(content: bytes, content_type: str, max_megapixels: int) -> tuple[bytes, str]:
+    """Decode, verify, strip EXIF/trailing bytes, and re-encode upload safely."""
+    output_content_type = content_type
+    Image.MAX_IMAGE_PIXELS = max_megapixels * 1_000_000
+    with Image.open(BytesIO(content)) as source:
+        source.verify()
+    with Image.open(BytesIO(content)) as source:
+        if source.width * source.height > max_megapixels * 1_000_000:
+            raise HTTPException(status_code=413, detail="Image dimensions are too large")
+        image = ImageOps.exif_transpose(source)
+        output = BytesIO()
+        if content_type == "image/png":
+            image.save(output, format="PNG", optimize=True)
+        elif content_type == "image/webp":
+            image.convert("RGB").save(output, format="WEBP", quality=88, method=6)
+        else:
+            # Animated GIF evidence is intentionally flattened to a safe
+            # still JPEG; evidence workflows only require one clear frame.
+            image.convert("RGB").save(output, format="JPEG", quality=90, optimize=True)
+            output_content_type = "image/jpeg"
+        return output.getvalue(), output_content_type
+
+
 async def store_upload(file: UploadFile | None) -> str | None:
     if file is None:
         return None
 
     if file.content_type not in {"image/jpeg", "image/png", "image/webp", "image/gif"}:
         raise HTTPException(status_code=415, detail="Only JPEG, PNG, WebP, and GIF images are supported")
+    if file.filename:
+        ext = Path(file.filename).suffix.lower()
+        if ext and ext not in ALLOWED_EXTENSIONS:
+            raise HTTPException(status_code=415, detail="Unsupported image file extension")
     content = await file.read()
+    if not content:
+        raise HTTPException(status_code=422, detail="Uploaded image file is empty")
     upload_limit_mb = min(settings.max_upload_mb, 4) if settings.environment == "production" else settings.max_upload_mb
     if len(content) > upload_limit_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"Image exceeds the {upload_limit_mb} MB upload limit")
-    output_content_type = file.content_type
     signatures = IMAGE_SIGNATURES[file.content_type]
     valid_signature = any(content.startswith(signature) for signature in signatures)
     if file.content_type == "image/webp":
@@ -132,28 +162,16 @@ async def store_upload(file: UploadFile | None) -> str | None:
     if not valid_signature:
         raise HTTPException(status_code=415, detail="File content does not match its declared image type")
 
-    # Fully decode and re-encode every upload. This rejects corrupt/polyglot
-    # files, removes EXIF/GPS metadata, normalizes orientation, and prevents
-    # browser delivery of attacker-controlled trailing bytes.
+    # Fully decode and re-encode every upload off the event loop. This rejects
+    # corrupt/polyglot files, removes EXIF/GPS metadata, normalizes orientation,
+    # and prevents browser delivery of attacker-controlled trailing bytes.
     try:
-        Image.MAX_IMAGE_PIXELS = settings.max_image_megapixels * 1_000_000
-        with Image.open(BytesIO(content)) as source:
-            source.verify()
-        with Image.open(BytesIO(content)) as source:
-            if source.width * source.height > settings.max_image_megapixels * 1_000_000:
-                raise HTTPException(status_code=413, detail="Image dimensions are too large")
-            image = ImageOps.exif_transpose(source)
-            output = BytesIO()
-            if file.content_type == "image/png":
-                image.save(output, format="PNG", optimize=True)
-            elif file.content_type == "image/webp":
-                image.convert("RGB").save(output, format="WEBP", quality=88, method=6)
-            else:
-                # Animated GIF evidence is intentionally flattened to a safe
-                # still JPEG; evidence workflows only require one clear frame.
-                image.convert("RGB").save(output, format="JPEG", quality=90, optimize=True)
-                output_content_type = "image/jpeg"
-            content = output.getvalue()
+        content, output_content_type = await asyncio.to_thread(
+            _sanitize_and_reencode_image,
+            content,
+            file.content_type,
+            settings.max_image_megapixels,
+        )
     except HTTPException:
         raise
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as exc:

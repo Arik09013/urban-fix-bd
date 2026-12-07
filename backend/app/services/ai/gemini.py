@@ -1,9 +1,14 @@
 from __future__ import annotations
 
+from collections import OrderedDict
+import copy
+import hashlib
 import json
 import base64
 import asyncio
 import logging
+import re
+import time
 from typing import Optional
 from urllib.parse import quote
 
@@ -17,6 +22,98 @@ from app.core.config import settings
 from app.models.constants import DEPARTMENT_MAP
 
 logger = logging.getLogger(__name__)
+
+_ANALYSIS_CACHE_MAX = 128
+_ANALYSIS_CACHE_TTL_SECONDS = 600.0
+_ANALYSIS_CACHE: OrderedDict[str, tuple[float, dict]] = OrderedDict()
+_last_ai_error: str | None = None
+
+
+def get_last_ai_error() -> str | None:
+    return _last_ai_error
+
+
+def reset_ai_error() -> None:
+    global _last_ai_error
+    _last_ai_error = None
+
+
+def clear_analysis_cache() -> None:
+    _ANALYSIS_CACHE.clear()
+
+
+def _record_ai_error(code: str) -> None:
+    global _last_ai_error
+    _last_ai_error = code
+
+
+def _cache_key(
+    api_key: str,
+    model: str,
+    description: str,
+    category_hint: str | None,
+    image_bytes: bytes | None,
+) -> str:
+    h = hashlib.sha256()
+    h.update(hashlib.sha256(api_key.encode("utf-8")).digest())
+    h.update(b"|")
+    h.update(model.encode("utf-8"))
+    h.update(b"|")
+    h.update((category_hint or "").strip().lower().encode("utf-8"))
+    h.update(b"|")
+    h.update(description.strip().encode("utf-8"))
+    h.update(b"|")
+    if image_bytes:
+        h.update(hashlib.sha256(image_bytes).digest())
+    return h.hexdigest()
+
+
+def _cache_get(key: str) -> dict | None:
+    entry = _ANALYSIS_CACHE.get(key)
+    if not entry:
+        return None
+    expires_at, payload = entry
+    if time.monotonic() > expires_at:
+        _ANALYSIS_CACHE.pop(key, None)
+        return None
+    _ANALYSIS_CACHE.move_to_end(key)
+    return copy.deepcopy(payload)
+
+
+def _cache_put(key: str, payload: dict) -> None:
+    _ANALYSIS_CACHE[key] = (time.monotonic() + _ANALYSIS_CACHE_TTL_SECONDS, copy.deepcopy(payload))
+    _ANALYSIS_CACHE.move_to_end(key)
+    while len(_ANALYSIS_CACHE) > _ANALYSIS_CACHE_MAX:
+        _ANALYSIS_CACHE.popitem(last=False)
+
+
+def _extract_gemini_json(raw_payload: dict) -> dict:
+    """Safely extract and parse JSON from a Gemini generateContent response."""
+    candidates = raw_payload.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError("Gemini response contained no candidates")
+    content = candidates[0].get("content") if isinstance(candidates[0], dict) else None
+    parts = content.get("parts") if isinstance(content, dict) else None
+    if not isinstance(parts, list) or not parts:
+        raise ValueError("Gemini response contained no content parts")
+    text = parts[0].get("text") if isinstance(parts[0], dict) else None
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Gemini response text was empty")
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned)
+        cleaned = re.sub(r"\s*```$", "", cleaned)
+    return json.loads(cleaned)
+
+
+def _recommended_action_for(severity: str, safety_flag: bool, needs_human: bool) -> str:
+    if needs_human:
+        return "Route to human officer review before operational dispatch."
+    if safety_flag or severity == "Critical":
+        return "Dispatch emergency field crew immediately and secure the hazard perimeter."
+    if severity == "High":
+        return "Schedule priority field inspection and corrective maintenance."
+    return "Queue for standard municipal inspection and scheduled maintenance."
 
 
 def _optimize_image_for_ai(
@@ -70,6 +167,7 @@ class StructuredAnalysis(BaseModel):
     department: Optional[str] = None
     summary: str = Field(max_length=300)
     reasoning: str = Field(max_length=500)
+    recommended_action: Optional[str] = Field(default=None, max_length=300)
     safety_flag: bool = False
     multi_issue_detected: bool = False
     is_civic_issue: bool = True
@@ -198,7 +296,9 @@ def _fallback_analysis(
         "is_civic_issue": is_civic_issue,
         "visual_verification": visual_verification,
         "analysis_source": "fallback-rules",
+        "ai_status": "unavailable",
         "analysis_warning": reason,
+        "recommended_action": _recommended_action_for(severity, safety_flag, needs_human=True),
         "detected_language": language,
         "citizen_response": citizen_response,
     }
@@ -214,6 +314,11 @@ async def analyze_complaint(
     has_image = bool(image_bytes or image_url)
     if not settings.gemini_api_key:
         return _fallback_analysis(description, category_hint, "Gemini API key is not configured", has_image=has_image)
+
+    cache_k = _cache_key(settings.gemini_api_key, settings.gemini_model, description, category_hint, image_bytes)
+    cached = _cache_get(cache_k)
+    if cached is not None:
+        return cached
 
     prompt = f"""You are an expert municipal triage AI for Urban Fix BD (Bangladesh).
 Classify this municipal civic complaint based primarily on the uploaded photographic evidence.
@@ -275,7 +380,7 @@ Citizen complaint description: {description}
         model = quote(settings.gemini_model, safe="-._")
         endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
-        read_timeout = max(90.0, float(settings.gemini_timeout_seconds))
+        read_timeout = max(10.0, min(float(settings.gemini_timeout_seconds), 90.0))
         client_timeout = httpx.Timeout(
             connect=15.0,
             read=read_timeout,
@@ -286,7 +391,9 @@ Citizen complaint description: {description}
         async with httpx.AsyncClient(timeout=client_timeout) as client:
             parts = [{"text": prompt}]
             if image_bytes:
-                analysis_bytes, analysis_mime = _optimize_image_for_ai(image_bytes, image_mime_type)
+                analysis_bytes, analysis_mime = await asyncio.to_thread(
+                    _optimize_image_for_ai, image_bytes, image_mime_type
+                )
                 parts.insert(0, {"inlineData": {
                     "mimeType": analysis_mime,
                     "data": base64.b64encode(analysis_bytes).decode("ascii"),
@@ -356,8 +463,8 @@ Citizen complaint description: {description}
             if response is not None:
                 response.raise_for_status()
 
-        text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
-        result = StructuredAnalysis.model_validate(json.loads(text))
+        parsed_json = _extract_gemini_json(response.json())
+        result = StructuredAnalysis.model_validate(parsed_json)
         category = result.category
         severity = result.severity
         if category not in DEPARTMENT_MAP and category != "Other":
@@ -365,7 +472,8 @@ Citizen complaint description: {description}
         if severity not in {"Critical", "High", "Medium", "Low"}:
             severity = "Medium"
         confidence = result.confidence
-        return {
+        reset_ai_error()
+        output = {
             "category": category,
             "severity": severity,
             "confidence": confidence,
@@ -379,14 +487,24 @@ Citizen complaint description: {description}
             "detected_language": result.detected_language[:40],
             "citizen_response": result.citizen_response[:500],
             "analysis_source": "gemini-vision" if image_bytes else "gemini-text",
+            "ai_status": "completed",
             "analysis_warning": None,
+            "recommended_action": (result.recommended_action or "").strip() or _recommended_action_for(
+                severity,
+                result.safety_flag,
+                needs_human=confidence < settings.ai_min_confidence or not result.is_civic_issue,
+            ),
         }
+        _cache_put(cache_k, output)
+        return output
     except httpx.TimeoutException:
         error_category = "gemini-timeout"
+        _record_ai_error(error_category)
         logger.warning("Gemini API request timed out (gemini-timeout); activating fallback rules.")
         return _fallback_analysis(description, category_hint, error_category, has_image=has_image)
     except httpx.NetworkError as exc:
         error_category = "network-failure"
+        _record_ai_error(error_category)
         logger.warning(f"Gemini API network failure (network-failure: {type(exc).__name__}); activating fallback rules.")
         return _fallback_analysis(description, category_hint, error_category, has_image=has_image)
     except httpx.HTTPStatusError as exc:
@@ -399,15 +517,18 @@ Citizen complaint description: {description}
             error_category = "invalid-request"
         else:
             error_category = f"http-status-{code}"
+        _record_ai_error(error_category)
         logger.warning(f"Gemini API request failed with HTTP {code} ({error_category}); activating fallback rules.")
         return _fallback_analysis(description, category_hint, error_category, has_image=has_image)
-    except (json.JSONDecodeError, KeyError, ValueError) as exc:
+    except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError) as exc:
         error_category = "invalid-response"
+        _record_ai_error(error_category)
         logger.warning(f"Gemini API response parsing failed (invalid-response: {type(exc).__name__}); activating fallback rules.")
         return _fallback_analysis(description, category_hint, error_category, has_image=has_image)
     except Exception as exc:
         error_category = f"unexpected-failure-{type(exc).__name__}"
-        logger.exception(f"Gemini API unexpected failure ({error_category}); activating fallback rules.")
+        _record_ai_error(error_category)
+        logger.warning(f"Gemini API unexpected failure ({error_category}); activating fallback rules.")
         return _fallback_analysis(description, category_hint, error_category, has_image=has_image)
 
 

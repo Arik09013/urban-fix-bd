@@ -7,6 +7,7 @@ from app.db.repository import civic_repo, now_utc
 from app.schemas.complaint import AdminVerificationRequest
 from app.services.audit import record_audit_event
 from app.services.contractors.matching import rank_contractors
+from app.services.evidence import safe_location_area
 
 router = APIRouter(prefix="/api/operations", tags=["authority operations"])
 
@@ -37,7 +38,10 @@ async def filtered_incident_queue(
     else:
         target_authority = authority_id
 
-    items = await civic_repo.list_all("complaints")
+    if target_authority:
+        items = await civic_repo.find_many("complaints", {"assigned_authority.authority_id": target_authority})
+    else:
+        items = await civic_repo.list_all("complaints")
     cutoff = datetime.now(timezone.utc) - timedelta(days=days) if days else None
     assigned_states = {"Assigned", "In Progress", "Evidence Uploaded"}
     needs_action_states = {"Submitted", "Needs Review"}
@@ -64,7 +68,7 @@ async def filtered_incident_queue(
             return False
         if search:
             haystack = " ".join(str(item.get(key, "")) for key in ("complaint_id", "summary", "description", "category", "status"))
-            haystack += " " + str(item.get("location", {}).get("area", ""))
+            haystack += " " + safe_location_area(item)
             if search.lower() not in haystack.lower():
                 return False
         return True
@@ -86,9 +90,13 @@ async def entity_audit_trail(entity_type: str, entity_id: str, user: dict = Depe
                 raise HTTPException(status_code=403, detail="Access denied to audit trail of other authority's complaint")
         else:
             raise HTTPException(status_code=403, detail="Officers cannot access non-complaint audit trails")
-    events = [item for item in await civic_repo.list_all("audit_events") if item.get("entity_type") == entity_type and item.get("entity_id") == entity_id]
-    events.sort(key=lambda item: item.get("created_at"), reverse=True)
-    return {"events": events[:200], "count": len(events)}
+    events = await civic_repo.find_many(
+        "audit_events",
+        {"entity_type": entity_type, "entity_id": entity_id},
+        sort=[("created_at", -1)],
+        limit=200,
+    )
+    return {"events": events, "count": len(events)}
 
 
 def recommended_action(complaint: dict) -> str:
@@ -115,14 +123,8 @@ async def incident_workspace(complaint_id: str, user: dict = Depends(require_adm
         if assigned.get("authority_id") != user.get("authority_id"):
             raise HTTPException(status_code=403, detail="Access denied to other authority's incident workspace")
     contractors = await civic_repo.list_all("contractors")
-    offers = [
-        item for item in await civic_repo.list_all("offers")
-        if item.get("complaint_id") == complaint_id
-    ]
-    repair_requests = [
-        item for item in await civic_repo.list_all("repair_requests")
-        if item.get("complaint_id") == complaint_id
-    ]
+    offers = await civic_repo.find_many("offers", {"complaint_id": complaint_id})
+    repair_requests = await civic_repo.find_many("repair_requests", {"complaint_id": complaint_id})
     return {
         "complaint": complaint,
         "contractor_matches": rank_contractors(contractors, complaint)[:5],
@@ -162,7 +164,10 @@ async def authority_work_history(
     else:
         target_authority = authority_id
 
-    items = await civic_repo.list_all("complaints")
+    if target_authority:
+        authority_items = await civic_repo.find_many("complaints", {"assigned_authority.authority_id": target_authority})
+    else:
+        authority_items = await civic_repo.list_all("complaints")
 
     # Date range parsing
     dt_from = None
@@ -179,13 +184,6 @@ async def authority_work_history(
                 dt_to = dt_to.replace(hour=23, minute=59, second=59)
         except Exception:
             pass
-
-    authority_items = []
-    for item in items:
-        item_auth = (item.get("assigned_authority") or {}).get("authority_id")
-        if target_authority and item_auth != target_authority:
-            continue
-        authority_items.append(item)
 
     stats = {
         "total_assigned": len(authority_items),
@@ -227,7 +225,7 @@ async def authority_work_history(
                 str(item.get("description", "")),
                 str(item.get("category", "")),
                 str(item.get("status", "")),
-                str(item.get("location", {}).get("area", "")),
+                safe_location_area(item),
                 str(item.get("completion_notes", "")),
                 str(item.get("rejection_reason", "")),
             ]).lower()
@@ -262,6 +260,7 @@ async def authority_work_history(
         "total": total_count,
         "page": page,
         "limit": limit,
+        "total_pages": max(1, (total_count + limit - 1) // limit),
         "has_more": skip + limit < total_count,
         "stats": stats,
     }
@@ -361,8 +360,9 @@ async def admin_verify_evidence(
     now = now_utc()
     now_iso = now.isoformat() if hasattr(now, "isoformat") else str(now)
     admin_name = user.get("name") or user.get("username") or "Administrator"
-    evidence_versions = list(complaint.get("evidence_versions") or [])
+    evidence_versions = [dict(ev) for ev in (complaint.get("evidence_versions") or [])]
     history = list(complaint.get("status_history", []))
+    expected_status = complaint.get("status")
 
     if payload.action == "reject":
         if not payload.note or len(payload.note.strip()) < 3:
@@ -404,16 +404,25 @@ async def admin_verify_evidence(
             "status_history": history,
             "updated_at": now,
         }
-        updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, changes)
-        await record_audit_event(
-            "complaint",
-            complaint_id,
-            "admin_evidence_rejected",
-            user,
-            {"status": complaint.get("status")},
-            {"status": "Rejected", "rejection_reason": rejection_reason},
-            rejection_reason,
-        )
+        async with civic_repo.transaction() as session:
+            updated = await civic_repo.update_one_conditional(
+                "complaints",
+                {"complaint_id": complaint_id, "status": expected_status},
+                changes,
+                session=session,
+            )
+            if not updated:
+                raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+            await record_audit_event(
+                "complaint",
+                complaint_id,
+                "admin_evidence_rejected",
+                user,
+                {"status": expected_status},
+                {"status": "Rejected", "rejection_reason": rejection_reason},
+                rejection_reason,
+                session=session,
+            )
         return updated
 
     elif payload.action == "approve":
@@ -460,14 +469,23 @@ async def admin_verify_evidence(
             "status_history": history,
             "updated_at": now,
         }
-        updated = await civic_repo.update_one("complaints", "complaint_id", complaint_id, changes)
-        await record_audit_event(
-            "complaint",
-            complaint_id,
-            "admin_evidence_approved",
-            user,
-            {"status": complaint.get("status")},
-            {"status": "Resolved", "admin_verified": True},
-            approval_note,
-        )
+        async with civic_repo.transaction() as session:
+            updated = await civic_repo.update_one_conditional(
+                "complaints",
+                {"complaint_id": complaint_id, "status": expected_status},
+                changes,
+                session=session,
+            )
+            if not updated:
+                raise HTTPException(status_code=409, detail="Complaint status changed concurrently; please refresh and retry")
+            await record_audit_event(
+                "complaint",
+                complaint_id,
+                "admin_evidence_approved",
+                user,
+                {"status": expected_status},
+                {"status": "Resolved", "admin_verified": True},
+                approval_note,
+                session=session,
+            )
         return updated

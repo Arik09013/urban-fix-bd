@@ -83,8 +83,9 @@ def duplicate_assessment(payload: dict, analysis: dict, existing: list[dict]) ->
             continue
         text_score = SequenceMatcher(None, description.lower(), item.get("description", "").lower()).ratio()
         same_category = item.get("category") == analysis.get("category")
-        same_area = bool(area and area == item.get("location", {}).get("area", "").strip().lower())
-        distance = _distance_km(location, item.get("location") or {})
+        item_loc = item.get("location") if isinstance(item.get("location"), dict) else {}
+        same_area = bool(area and area == str(item_loc.get("area") or "").strip().lower())
+        distance = _distance_km(location, item_loc)
         geo_score = 1.0 if distance is not None and distance <= 0.15 else (0.75 if distance is not None and distance <= 0.75 else (0.60 if same_area else 0.0))
         created = item.get("created_at")
         if isinstance(created, str):
@@ -118,7 +119,8 @@ def recurring_count(area: str, existing: list[dict]) -> int:
     cutoff = now_utc() - timedelta(days=90)
     count = 0
     for item in existing:
-        candidate = item.get("location", {}).get("area", "")
+        item_loc = item.get("location") if isinstance(item.get("location"), dict) else {}
+        candidate = str(item_loc.get("area") or "")
         candidate = " ".join("".join(char.lower() if char.isalnum() else " " for char in candidate).split())
         created = item.get("created_at")
         if isinstance(created, str):

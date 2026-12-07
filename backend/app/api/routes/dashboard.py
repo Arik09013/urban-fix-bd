@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends
 from app.core.security import require_admin
 
 from app.db.repository import civic_repo
-from app.services.ai.gemini import generate_governance_insight
+from app.services.ai.gemini import generate_governance_insight, get_last_ai_error
 from app.services.analytics.calculations import build_dashboard_stats
+from app.services.evidence import safe_location_area
 from app.core.config import settings
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -29,15 +30,21 @@ async def dashboard_overview(_admin: dict = Depends(require_admin)):
             "top_category": max(aggregate["categories"], key=aggregate["categories"].get) if aggregate["categories"] else "None",
         })
     insight = await generate_governance_insight(stats)
+    ai_error = get_last_ai_error()
+    ai_health = (
+        "gemini-degraded-fallback"
+        if settings.gemini_api_key and ai_error
+        else ("gemini-configured" if settings.gemini_api_key else "deterministic-fallback")
+    )
     return {
         "stats": stats,
         "priority_queue": sorted(complaints, key=lambda item: item["priority_score"], reverse=True)[:10],
         "map_markers": [
             {
                 "complaint_id": item["complaint_id"],
-                "area": item["location"]["area"],
-                "latitude": item["location"].get("latitude"),
-                "longitude": item["location"].get("longitude"),
+                "area": safe_location_area(item),
+                "latitude": item["location"].get("latitude") if isinstance(item.get("location"), dict) else None,
+                "longitude": item["location"].get("longitude") if isinstance(item.get("location"), dict) else None,
                 "severity": item["severity"],
                 "priority_score": item["priority_score"],
                 "status": item["status"],
@@ -48,7 +55,8 @@ async def dashboard_overview(_admin: dict = Depends(require_admin)):
         ],
         "needs_review": [item for item in complaints if item.get("needs_review")],
         "system_health": {
-            "ai": "gemini-configured" if settings.gemini_api_key else "deterministic-fallback",
+            "ai": ai_health,
+            "ai_error": ai_error,
             "database": "memory-demo" if civic_repo.use_memory else "mongodb",
             "messaging": "future-module-disabled",
             "privacy": "public map hides reporter identity",

@@ -14,17 +14,20 @@ router = APIRouter(prefix="/api/offers", tags=["offers"])
 
 
 async def _contractor_for_user(user: dict) -> dict | None:
-    return next((item for item in await civic_repo.list_all("contractors") if item.get("user_id") == user["user_id"]), None)
+    return await civic_repo.find_one("contractors", "user_id", user["user_id"])
 
 
 @router.get("")
 async def list_offers(user: dict = Depends(require_user)):
-    offers = await civic_repo.list_all("offers")
     if user.get("role") == "admin":
+        offers = await civic_repo.list_all("offers")
         return {"offers": offers}
     if user.get("role") == "contractor":
         contractor = await _contractor_for_user(user)
-        return {"offers": [item for item in offers if contractor and item.get("contractor_id") == contractor.get("contractor_id")], "contractor": contractor}
+        if not contractor:
+            return {"offers": [], "contractor": None}
+        offers = await civic_repo.find_many("offers", {"contractor_id": contractor.get("contractor_id")})
+        return {"offers": offers, "contractor": contractor}
     raise HTTPException(status_code=403, detail="Contractor or authority access required")
 
 
@@ -93,11 +96,15 @@ async def create_offer(payload: OfferCreate, _admin: dict = Depends(require_admi
         raise HTTPException(status_code=409, detail="Cannot dispatch work for a resolved complaint")
     if complaint.get("resolution_evidence"):
         raise HTTPException(status_code=409, detail="Completed work cannot be assigned again")
-    active_offers = [item for item in await civic_repo.list_all("offers") if item.get("complaint_id") == payload.complaint_id and item.get("status") in {"Sent", "Accepted", "In Progress", "Proof Submitted"}]
+    active_offers = [
+        item
+        for item in await civic_repo.find_many("offers", {"complaint_id": payload.complaint_id})
+        if item.get("status") in {"Sent", "Accepted", "In Progress", "Proof Submitted"}
+    ]
     if active_offers:
         raise HTTPException(status_code=409, detail="This complaint already has an active contractor assignment")
     timestamp = now_utc()
-    issue_location = complaint.get("location", {})
+    issue_location = complaint.get("location") if isinstance(complaint.get("location"), dict) else {}
     work_location = {
         "area": payload.work_location_area or issue_location.get("area"),
         "latitude": payload.work_latitude if payload.work_latitude is not None else issue_location.get("latitude"),
@@ -187,7 +194,11 @@ async def update_offer_status(offer_id: str, payload: OfferStatusUpdate, user: d
         complaint = await civic_repo.find_one("complaints", "complaint_id", offer["complaint_id"])
         complaint_changes = None
         if complaint and payload.status in {"Accepted", "In Progress", "Rejected"}:
-            other_active = [item for item in await civic_repo.list_all("offers") if item.get("complaint_id") == offer["complaint_id"] and item.get("offer_id") != offer_id and item.get("status") in {"Sent", "Accepted", "In Progress", "Proof Submitted"}]
+            other_active = [
+                item
+                for item in await civic_repo.find_many("offers", {"complaint_id": offer["complaint_id"]}, session=session)
+                if item.get("offer_id") != offer_id and item.get("status") in {"Sent", "Accepted", "In Progress", "Proof Submitted"}
+            ]
             complaint_status = {"Accepted": "Assigned", "In Progress": "In Progress", "Rejected": complaint.get("status") if other_active else "Submitted"}[payload.status]
             history = complaint.get("status_history", [])
             history.append({"status": f"Contractor {payload.status}", "note": payload.note or f"Offer {offer_id} was {payload.status.lower()}.", "at": now_utc()})

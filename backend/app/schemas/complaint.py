@@ -1,7 +1,26 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Literal
+from urllib.parse import urlparse
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+
+def validate_media_url(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        raise ValueError("Media URL cannot be empty")
+    if any(ch in cleaned for ch in ("\r", "\n", "\x00")):
+        raise ValueError("Media URL contains illegal control characters")
+    if cleaned.startswith(("/uploads/", "/assets/")):
+        if ".." in cleaned or cleaned.startswith("//"):
+            raise ValueError("Invalid relative media URL")
+        return cleaned
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() in {"http", "https"} and bool(parsed.netloc):
+        return cleaned
+    raise ValueError("Media URL must use http(s):// or a local /uploads/ path")
 
 
 class Location(BaseModel):
@@ -23,6 +42,11 @@ class ComplaintCreate(BaseModel):
     reporter_name: Optional[str] = Field(default=None, max_length=100)
     reporter_contact: Optional[str] = Field(default=None, max_length=200)
     source_fingerprint: Optional[str] = Field(default=None, max_length=200)
+
+    @field_validator("image_url")
+    @classmethod
+    def _validate_image_url(cls, value: Optional[str]) -> Optional[str]:
+        return validate_media_url(value)
 
 
 class ComplaintStatusUpdate(BaseModel):
@@ -58,6 +82,11 @@ class ResolutionEvidenceCreate(BaseModel):
     gps_longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     completion_note: str = Field(..., min_length=3, max_length=2000)
     uploaded_by: str = Field(default="field-team", max_length=120)
+
+    @field_validator("before_image_url", "after_image_url")
+    @classmethod
+    def _validate_evidence_urls(cls, value: Optional[str]) -> Optional[str]:
+        return validate_media_url(value)
 
 
 class EvidenceVersion(BaseModel):
