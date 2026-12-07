@@ -158,12 +158,12 @@ export default function WorkHistoryView({
   return (
     <div data-testid="authority-work-history" className="space-y-6">
       {/* HEADER SECTION */}
-      <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 shadow-sm">
+      <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-saas-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <h1 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-wider font-mono">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <h1 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
                 {lang === 'bn' ? 'কর্তৃপক্ষের কাজের স্থায়ী ইতিহাস' : 'Authority Work History & Audit Trail'}
               </h1>
             </div>
@@ -176,52 +176,52 @@ export default function WorkHistoryView({
           <button
             onClick={fetchWorkHistory}
             disabled={loading}
-            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 self-start sm:self-auto cursor-pointer transition-colors"
+            className="px-3.5 py-2 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors shadow-saas-xs"
           >
-            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : 'text-slate-400'}`} />
             <span>{lang === 'bn' ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         </div>
 
         {/* METRICS STATS CARDS */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6">
-          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700">
-            <div className="text-[10px] font-mono uppercase text-slate-500 dark:text-slate-400 font-semibold">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
               {lang === 'bn' ? 'মোট দায়িত্ব' : 'Total Assigned'}
             </div>
-            <div className="text-xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+            <div className="text-xl font-semibold tabular-nums text-slate-900 dark:text-white mt-1">
               {stats.total_assigned}
             </div>
           </div>
-          <div className="p-3.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60">
-            <div className="text-[10px] font-mono uppercase text-amber-700 dark:text-amber-400 font-semibold">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[11px] text-amber-700 dark:text-amber-400 font-medium">
               {lang === 'bn' ? 'চলমান' : 'In Progress'}
             </div>
-            <div className="text-xl font-bold font-mono text-amber-700 dark:text-amber-300 mt-1">
+            <div className="text-xl font-semibold tabular-nums text-amber-700 dark:text-amber-300 mt-1">
               {stats.in_progress}
             </div>
           </div>
-          <div className="p-3.5 rounded-xl bg-sky-50/50 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-800/60">
-            <div className="text-[10px] font-mono uppercase text-sky-700 dark:text-sky-400 font-semibold">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[11px] text-sky-700 dark:text-sky-400 font-medium">
               {lang === 'bn' ? 'যাচাই অপেক্ষমাণ' : 'Pending Verification'}
             </div>
-            <div className="text-xl font-bold font-mono text-sky-700 dark:text-sky-300 mt-1">
+            <div className="text-xl font-semibold tabular-nums text-sky-700 dark:text-sky-300 mt-1">
               {stats.pending_verification}
             </div>
           </div>
-          <div className="p-3.5 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/60">
-            <div className="text-[10px] font-mono uppercase text-emerald-700 dark:text-emerald-400 font-semibold">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
               {lang === 'bn' ? 'যাচাইকৃত সম্পন্ন' : 'Verified Resolved'}
             </div>
-            <div className="text-xl font-bold font-mono text-emerald-700 dark:text-emerald-300 mt-1">
+            <div className="text-xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-300 mt-1">
               {stats.verified}
             </div>
           </div>
-          <div className="p-3.5 rounded-xl bg-red-50/50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/60">
-            <div className="text-[10px] font-mono uppercase text-red-700 dark:text-red-400 font-semibold">
+          <div className="p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800">
+            <div className="text-[11px] text-red-700 dark:text-red-400 font-medium">
               {lang === 'bn' ? 'সংশোধন প্রয়োজন' : 'Correction Required'}
             </div>
-            <div className="text-xl font-bold font-mono text-red-700 dark:text-red-300 mt-1">
+            <div className="text-xl font-semibold tabular-nums text-red-700 dark:text-red-300 mt-1">
               {stats.rejected}
             </div>
           </div>
@@ -229,7 +229,7 @@ export default function WorkHistoryView({
       </div>
 
       {/* FILTER & SEARCH CONTROLS */}
-      <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-saas-xs space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Search Input */}
           <div className="relative">

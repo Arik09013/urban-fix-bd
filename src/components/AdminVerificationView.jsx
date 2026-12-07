@@ -154,12 +154,12 @@ export default function AdminVerificationView({
   return (
     <div data-testid="admin-verification-queue" className="space-y-6">
       {/* HEADER SECTION */}
-      <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 shadow-sm">
+      <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-saas-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
-              <h1 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-wider font-mono">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-sky-500"></span>
+              <h1 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
                 {lang === 'bn' ? 'অ্যাডমিন প্রমাণ যাচাইকরণ কিউ' : 'Admin Evidence Verification Queue'}
               </h1>
             </div>
@@ -172,30 +172,30 @@ export default function AdminVerificationView({
           <button
             onClick={fetchQueue}
             disabled={loading}
-            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 self-start sm:self-auto cursor-pointer transition-colors"
+            className="px-3.5 py-2 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors shadow-saas-xs"
           >
-            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-sky-600' : ''}`} />
+            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-sky-600' : 'text-slate-400'}`} />
             <span>{lang === 'bn' ? 'রিফ্রেশ কিউ' : 'Refresh Queue'}</span>
           </button>
         </div>
 
         {/* STATS TILES */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-5">
           <button
             onClick={() => { setStatusFilter('pending'); setPage(1); }}
-            className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+            className={`p-4 rounded-xl border text-left transition-all cursor-pointer shadow-saas-xs ${
               statusFilter === 'pending'
-                ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-400 dark:border-sky-700 shadow-xs'
-                : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                ? 'bg-white dark:bg-[#111622] border-slate-900 dark:border-slate-300 ring-1 ring-slate-900/5'
+                : 'bg-slate-50/70 dark:bg-[#0D111A] border-slate-200/70 dark:border-slate-800 hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase font-bold text-sky-700 dark:text-sky-300">
+              <span className="text-xs font-medium text-sky-700 dark:text-sky-300">
                 {lang === 'bn' ? 'যাচাই অপেক্ষমাণ' : 'Pending Verification'}
               </span>
               <Icon name="clock" className="w-4 h-4 text-sky-600" />
             </div>
-            <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+            <div className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white mt-1.5">
               {stats.pending_count}
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -205,19 +205,19 @@ export default function AdminVerificationView({
 
           <button
             onClick={() => { setStatusFilter('approved'); setPage(1); }}
-            className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+            className={`p-4 rounded-xl border text-left transition-all cursor-pointer shadow-saas-xs ${
               statusFilter === 'approved'
-                ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 shadow-xs'
-                : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                ? 'bg-white dark:bg-[#111622] border-slate-900 dark:border-slate-300 ring-1 ring-slate-900/5'
+                : 'bg-slate-50/70 dark:bg-[#0D111A] border-slate-200/70 dark:border-slate-800 hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                 {lang === 'bn' ? 'অনুমোদিত' : 'Approved Work'}
               </span>
               <Icon name="check-circle-2" className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+            <div className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white mt-1.5">
               {stats.approved_count}
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -227,19 +227,19 @@ export default function AdminVerificationView({
 
           <button
             onClick={() => { setStatusFilter('rejected'); setPage(1); }}
-            className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+            className={`p-4 rounded-xl border text-left transition-all cursor-pointer shadow-saas-xs ${
               statusFilter === 'rejected'
-                ? 'bg-red-50 dark:bg-red-950/40 border-red-400 dark:border-red-700 shadow-xs'
-                : 'bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                ? 'bg-white dark:bg-[#111622] border-slate-900 dark:border-slate-300 ring-1 ring-slate-900/5'
+                : 'bg-slate-50/70 dark:bg-[#0D111A] border-slate-200/70 dark:border-slate-800 hover:border-slate-300'
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase font-bold text-red-700 dark:text-red-300">
+              <span className="text-xs font-medium text-red-700 dark:text-red-300">
                 {lang === 'bn' ? 'প্রত্যাখ্যাত / সংশোধন' : 'Rejected / Correction'}
               </span>
               <Icon name="alert-triangle" className="w-4 h-4 text-red-600" />
             </div>
-            <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">
+            <div className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-white mt-1.5">
               {stats.rejected_count}
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
@@ -257,10 +257,10 @@ export default function AdminVerificationView({
           onRetry={fetchQueue}
         />
       )}
-      <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/60 dark:bg-slate-900/40">
+      <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-saas-xs overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-[#F9FAFB] dark:bg-[#0D111A]/60">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-slate-700 dark:text-slate-300 uppercase">
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-300 tabular-nums">
               {statusFilter === 'pending'
                 ? `Pending Items (${totalCount})`
                 : statusFilter === 'approved'
@@ -273,15 +273,15 @@ export default function AdminVerificationView({
           <div className="flex items-center gap-2">
             <button
               onClick={() => { setStatusFilter('all'); setPage(1); }}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
+              className={`px-3 py-1 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
                 statusFilter === 'all'
-                  ? 'bg-slate-800 text-white dark:bg-white dark:text-slate-900'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Show All
             </button>
-            <span className="text-xs font-mono text-slate-400">Page {page} of {totalPages}</span>
+            <span className="text-[11px] tabular-nums text-slate-400">Page {page} of {totalPages}</span>
           </div>
         </div>
 

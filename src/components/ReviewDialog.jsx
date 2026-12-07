@@ -66,14 +66,14 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
         aria-modal="true"
         aria-labelledby="review-title"
         aria-describedby="review-description"
-        className="w-full max-w-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-2xl p-6"
+        className="w-full max-w-xl bg-white dark:bg-[#111622] border border-slate-200/90 dark:border-slate-800 shadow-saas-lg rounded-2xl p-6"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div>
-            <div className="text-xs font-mono font-semibold uppercase text-emerald-600 dark:text-emerald-400">
+            <div className="text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400">
               Human review · {report.id}
             </div>
-            <h2 id="review-title" className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+            <h2 id="review-title" className="mt-1 text-base font-semibold text-slate-900 dark:text-white tracking-tight">
               Confirm routing decision
             </h2>
           </div>
@@ -81,23 +81,23 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
             type="button"
             onClick={onClose}
             aria-label="Close review"
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 p-1.5 transition-colors cursor-pointer"
+            className="rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 p-1.5 transition-colors cursor-pointer"
           >
             <Icon name="x" className="h-4 w-4" />
           </button>
         </div>
 
-        <p id="review-description" className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+        <p id="review-description" className="mt-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           Review the evidence and correct the AI recommendation before this case is routed for operational dispatch.
         </p>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
             Category
             <select
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
-              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs"
             >
               <option>Road Infrastructure</option>
               <option>Waste Management</option>
@@ -108,12 +108,12 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
               <option>Other</option>
             </select>
           </label>
-          <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
             Severity
             <select
               value={form.severity}
               onChange={(e) => setForm({ ...form, severity: e.target.value })}
-              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs"
             >
               <option>Critical</option>
               <option>High</option>
@@ -121,32 +121,32 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
               <option>Low</option>
             </select>
           </label>
-          <label className="sm:col-span-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="sm:col-span-2 text-xs font-medium text-slate-700 dark:text-slate-300">
             Department
             <input
               value={form.department}
               onChange={(e) => setForm({ ...form, department: e.target.value })}
-              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              className="mt-1.5 w-full rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs"
               placeholder="Responsible department"
             />
           </label>
-          <label className="sm:col-span-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <label className="sm:col-span-2 text-xs font-medium text-slate-700 dark:text-slate-300">
             Decision note
             <textarea
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
               rows="3"
-              className="mt-1.5 w-full resize-none rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              className="mt-1.5 w-full resize-none rounded-lg p-2.5 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border border-slate-200 dark:border-slate-700/80 focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs"
               placeholder="Explain what was checked or corrected"
             />
           </label>
         </div>
 
-        <div className="mt-6 flex justify-end gap-2.5 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="mt-6 flex justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+            className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -154,7 +154,7 @@ export default function ReviewDialog({ report, onClose, onConfirm, busy }) {
             type="button"
             disabled={!valid || busy}
             onClick={() => onConfirm(form)}
-            className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 text-xs font-semibold shadow-xs transition-colors disabled:opacity-40 cursor-pointer"
+            className="rounded-lg bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 px-5 py-2 text-xs font-semibold shadow-saas-xs transition-colors disabled:opacity-40 cursor-pointer"
           >
             {busy ? 'Saving…' : 'Confirm review'}
           </button>

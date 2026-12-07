@@ -111,69 +111,9 @@ export default function AuthorityDashboard({
   const isDetailOpen = Boolean(operationLoading || operationDetail || operationError);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-      {/* WORKSPACE TOP BAR */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>{isOfficer ? 'Authority Officer' : 'Municipal Administrator'}</span>
-            </span>
-            {isOfficer && authUser?.authority_id && (
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
-                Authority Scoped ({authUser.authority_id})
-              </span>
-            )}
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
-            {isOfficer
-              ? `${authUser.name} Workspace`
-              : lang === 'bn'
-              ? 'পৌর কর্তৃপক্ষ ড্যাশবোর্ড'
-              : 'Authority Command Dashboard'}
-          </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {isOfficer
-              ? authUser.department || 'Assigned Municipal Operations'
-              : lang === 'bn'
-              ? 'অভিযোগ পর্যালোচনা, কাজের অগ্রগতি এবং প্রমাণ যাচাইকরণ পরিচালনা করুন।'
-              : 'Manage assigned reports, update statuses, upload field evidence, and verify resolutions.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onRefreshData?.()}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin text-emerald-600' : ''}`} />
-            <span>{lang === 'bn' ? 'রিফ্রেশ' : 'Refresh'}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="switch-authority-btn"
-            onClick={() => onSwitchAuthority?.()}
-            className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Icon name="users" className="w-3.5 h-3.5" />
-            <span>{lang === 'bn' ? 'কর্তৃপক্ষ পরিবর্তন' : 'Switch Authority'}</span>
-          </button>
-          <button
-            type="button"
-            data-testid="officer-logout-btn"
-            onClick={() => onLogout?.()}
-            className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Icon name="log-out" className="w-3.5 h-3.5" />
-            <span>{lang === 'bn' ? 'লগআউট' : 'Log Out'}</span>
-          </button>
-        </div>
-      </div>
-
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* MOBILE / TABLET HORIZONTAL NAV */}
-      <div className="lg:hidden mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      <div className="lg:hidden mb-4 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
         {[...primaryNav, ...secondaryNav].map((item) => {
           const active = adminView === item.id;
           return (
@@ -184,18 +124,20 @@ export default function AuthorityDashboard({
                 if (item.id !== 'reports') onCloseIncident?.();
                 onChangeView(item.id);
               }}
-              className={`px-3 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-saas-xs'
+                  : 'bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300'
               }`}
             >
               <Icon name={item.icon} className="w-3.5 h-3.5" />
               <span>{item.label}</span>
               {item.badge > 0 && (
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                    active ? 'bg-emerald-700 text-white' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-semibold ${
+                    active
+                      ? 'bg-white/20 text-white dark:bg-slate-900/15 dark:text-slate-900'
+                      : 'bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
                   }`}
                 >
                   {item.badge}
@@ -206,76 +148,174 @@ export default function AuthorityDashboard({
         })}
       </div>
 
-      {/* DESKTOP SIDEBAR + CONTENT SHELL */}
-      <div className="grid grid-cols-1 lg:grid-cols-[232px_1fr] gap-6 items-start">
+      {/* KINTSUGI DESKTOP SIDEBAR + CONTENT SHELL */}
+      <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr] gap-6 items-start">
         {/* LEFT SIDEBAR (DESKTOP) */}
-        <aside className="hidden lg:block sticky top-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 space-y-5 shadow-xs">
-          <nav aria-label="Authority dashboard sections" className="space-y-1">
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              {lang === 'bn' ? 'প্রধান কার্যক্রম' : 'Workspace'}
-            </div>
-            {primaryNav.map((item) => {
-              const active = adminView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    if (item.id !== 'reports') onCloseIncident?.();
-                    onChangeView(item.id);
-                  }}
-                  className={`w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5 truncate">
-                    <Icon name={item.icon} className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {item.badge > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {secondaryNav.length > 0 && (
-            <nav aria-label="Administrative operations" className="space-y-1 pt-3 border-t border-slate-200 dark:border-slate-800">
-              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                {lang === 'bn' ? 'অতিরিক্ত পরিচালনা' : 'Operations'}
+        <aside className="hidden lg:flex flex-col sticky top-20 bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-saas-xs overflow-hidden">
+          {/* Workspace Identity */}
+          <div className="p-4 border-b border-slate-100 dark:border-slate-800/80">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 flex items-center justify-center text-xs font-semibold shrink-0">
+                {isOfficer ? (authUser?.authority_id?.replace('AUTH-', '') || 'OF').slice(0, 3) : 'AD'}
               </div>
-              {secondaryNav.map((item) => {
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                  {authUser?.name || (isOfficer ? 'Authority Officer' : 'Administrator')}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {isOfficer
+                    ? authUser?.authority_id || 'Authority Scoped'
+                    : 'Municipal Admin'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Navigation */}
+          <div className="p-2.5 space-y-5 flex-1">
+            <nav aria-label="Authority dashboard sections" className="space-y-0.5">
+              <div className="px-2.5 pb-1.5 pt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                {lang === 'bn' ? 'প্রধান কার্যক্রম' : 'Workspace'}
+              </div>
+              {primaryNav.map((item) => {
                 const active = adminView === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      onCloseIncident?.();
+                      if (item.id !== 'reports') onCloseIncident?.();
                       onChangeView(item.id);
                     }}
-                    className={`w-full px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-2.5 transition-colors cursor-pointer ${
+                    className={`w-full px-2.5 py-2 rounded-lg text-[13px] flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/80'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 border border-transparent'
+                        ? 'bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white font-medium'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-slate-200 font-normal'
                     }`}
                   >
-                    <Icon name={item.icon} className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon
+                        name={item.icon}
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badge > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 tabular-nums">
+                        {item.badge}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </nav>
-          )}
+
+            {secondaryNav.length > 0 && (
+              <nav aria-label="Administrative operations" className="space-y-0.5 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                <div className="px-2.5 pb-1.5 text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                  {lang === 'bn' ? 'অতিরিক্ত পরিচালনা' : 'Operations'}
+                </div>
+                {secondaryNav.map((item) => {
+                  const active = adminView === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        onCloseIncident?.();
+                        onChangeView(item.id);
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-lg text-[13px] flex items-center gap-2.5 transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white font-medium'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-slate-200 font-normal'
+                      }`}
+                    >
+                      <Icon
+                        name={item.icon}
+                        className={`w-4 h-4 shrink-0 ${
+                          active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
+          </div>
+
+          {/* Sidebar Footer Status */}
+          <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-[#0D111A]/60 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>{lang === 'bn' ? 'সেশন সক্রিয়' : 'Session active'}</span>
+            </span>
+            <span className="font-mono text-[10px] text-slate-400">
+              {isOfficer ? 'Officer' : 'Admin'}
+            </span>
+          </div>
         </aside>
 
         {/* MAIN CONTENT AREA */}
         <div className="min-w-0 space-y-6">
+          {/* SERENE SINGLE PAGE HEADER BAR (ALL VIEWPORTS) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800/80">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white tracking-tight truncate">
+                  {isOfficer
+                    ? `${authUser.name} Workspace`
+                    : lang === 'bn'
+                    ? 'পৌর কর্তৃপক্ষ ড্যাশবোর্ড'
+                    : 'Authority Command Dashboard'}
+                </h1>
+                {isOfficer && authUser?.authority_id && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <span>Authority Scoped ({authUser.authority_id})</span>
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {isOfficer
+                  ? authUser.department || 'Assigned Municipal Operations'
+                  : lang === 'bn'
+                  ? 'অভিযোগ পর্যালোচনা, কাজের অগ্রগতি এবং প্রমাণ যাচাইকরণ পরিচালনা করুন।'
+                  : 'Manage assigned reports, update statuses, upload field evidence, and verify resolutions.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => onRefreshData?.()}
+                className="px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-saas-xs"
+              >
+                <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin text-emerald-600' : 'text-slate-400'}`} />
+                <span>{lang === 'bn' ? 'রিফ্রেশ' : 'Refresh'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="switch-authority-btn"
+                onClick={() => onSwitchAuthority?.()}
+                className="px-3 py-1.5 rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-saas-xs"
+              >
+                <Icon name="users" className="w-3.5 h-3.5 text-slate-400" />
+                <span>{lang === 'bn' ? 'কর্তৃপক্ষ পরিবর্তন' : 'Switch Authority'}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="officer-logout-btn"
+                onClick={() => onLogout?.()}
+                className="px-3 py-1.5 rounded-lg border border-red-200/80 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 hover:bg-red-100/70 dark:hover:bg-red-950/50 text-red-700 dark:text-red-300 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Icon name="log-out" className="w-3.5 h-3.5" />
+                <span>{lang === 'bn' ? 'লগআউট' : 'Log Out'}</span>
+              </button>
+            </div>
+          </div>
           <ErrorBoundary
             resetKey={`${adminView}-${authUser?.user_id || authUser?.username || 'anon'}-${operationDetail?.complaint?.id || ''}`}
             title={lang === 'bn' ? 'ড্যাশবোর্ড সেকশন ত্রুটি' : 'Dashboard Section Error'}
@@ -374,19 +414,19 @@ export default function AuthorityDashboard({
 
             {/* 5. INCIDENT MAP */}
             {adminView === 'map' && (
-              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4 shadow-xs">
+              <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 space-y-4 shadow-saas-xs">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                       {lang === 'bn' ? 'অভিযোগের মানচিত্র' : 'Incident Map'}
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                       {filteredReports.filter((r) => Number.isFinite(r.coordinates?.lat)).length}{' '}
                       mapped reports
                     </p>
                   </div>
                 </div>
-                <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                <div className="rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-800">
                   {renderMap?.(filteredReports, reportsTruncated)}
                 </div>
               </div>
@@ -395,8 +435,8 @@ export default function AuthorityDashboard({
             {/* 6. CONTRACTORS (ADMIN) */}
             {adminView === 'contractors' && isAdmin && (
               <div className="space-y-4">
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
-                  <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-saas-xs">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                     {lang === 'bn' ? 'ঠিকাদার ব্যবস্থাপনা' : 'Contractor Approvals'}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -404,20 +444,20 @@ export default function AuthorityDashboard({
                   </p>
                 </div>
                 {contractors.length === 0 ? (
-                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500">
+                  <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-saas-xs">
                     No registered contractors found.
                   </div>
                 ) : (
                   contractors.map((contractor) => (
                     <div
                       key={contractor.contractor_id}
-                      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-saas-xs"
                     >
                       <div className="space-y-1">
-                        <div className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-[11px] font-mono font-medium text-emerald-700 dark:text-emerald-400">
                           {contractor.contractor_id}
                         </div>
-                        <div className="text-base font-bold text-slate-900 dark:text-white">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-white">
                           {contractor.name}
                         </div>
                         <div className="text-xs text-slate-500 dark:text-slate-400">
@@ -430,14 +470,14 @@ export default function AuthorityDashboard({
                           <button
                             type="button"
                             onClick={() => onApproveContractor?.(contractor, false)}
-                            className="px-3.5 py-2 rounded-lg border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-semibold cursor-pointer"
+                            className="px-3.5 py-2 rounded-lg border border-red-200/80 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 text-xs font-medium cursor-pointer"
                           >
                             Reject
                           </button>
                           <button
                             type="button"
                             onClick={() => onApproveContractor?.(contractor, true)}
-                            className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                            className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium cursor-pointer"
                           >
                             Approve
                           </button>

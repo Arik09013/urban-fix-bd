@@ -176,12 +176,12 @@ export default function EvidenceManagementView({
   return (
     <div data-testid="evidence-management-view" className="space-y-6">
       {/* HEADER */}
-      <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 shadow-sm">
+      <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-saas-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <h1 className="text-lg font-bold text-slate-900 dark:text-white uppercase tracking-wider font-mono">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <h1 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">
                 {lang === 'bn' ? 'প্রমাণ ব্যবস্থাপনা ও সংস্করণ ইতিহাস' : 'Evidence Management & Version Control'}
               </h1>
             </div>
@@ -194,9 +194,9 @@ export default function EvidenceManagementView({
           <button
             onClick={fetchEvidenceList}
             disabled={loading}
-            className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 self-start sm:self-auto cursor-pointer transition-colors"
+            className="px-3.5 py-2 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 self-start sm:self-auto cursor-pointer transition-colors shadow-saas-xs"
           >
-            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+            <Icon name="refresh-cw" className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : 'text-slate-400'}`} />
             <span>{lang === 'bn' ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         </div>
@@ -212,19 +212,19 @@ export default function EvidenceManagementView({
       )}
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-start">
         {/* LEFT COLUMN: LIST OF COMPLAINTS WITH EVIDENCE */}
-        <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm space-y-3">
+        <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-saas-xs space-y-3">
           <div className="relative">
-            <Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            <Icon name="search" className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="Search tasks..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/50 text-slate-900 dark:text-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs"
             />
           </div>
 
-          <div className="text-[11px] font-mono text-slate-400 uppercase font-bold px-1">
+          <div className="text-[11px] text-slate-400 font-medium px-1 tabular-nums">
             Tasks ({filteredComplaints.length})
           </div>
 
@@ -284,7 +284,7 @@ export default function EvidenceManagementView({
 
         {/* RIGHT COLUMN: EVIDENCE INSPECTOR & VERSION CONTROL */}
         {selectedComplaint ? (
-          <div className="bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 shadow-sm space-y-6">
+          <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-saas-xs space-y-6">
             {/* Top Bar with Status and Actions */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
               <div>

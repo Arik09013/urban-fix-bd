@@ -213,6 +213,7 @@ export const normalizeReport = (item) => {
     beforeImage: absoluteMediaUrl(beforeUrl),
     afterImage: absoluteMediaUrl(afterUrl),
     submittedAt: item.created_at || item.reportedAt || null,
+    updatedAt: item.updated_at || item.work_completed_at || item.created_at || item.reportedAt || null,
     timeline: rawTimeline.map((entry) => ({
       step: entry?.status || entry?.step || 'Update',
       time: entry?.at ? new Date(entry.at).toLocaleString() : entry?.time || '',

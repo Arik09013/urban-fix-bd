@@ -328,20 +328,20 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
       const passwordsMatch = !registering || form.password === form.confirmPassword;
       const canSubmit = !busy && emailValid && passwordValid && (!registering || (form.name.trim().length >= 2 && passwordsMatch));
       return (
-        <div className="max-w-xl mx-auto bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-6 sm:p-10 space-y-6">
-          <div className="text-left border-b border-slate-200 dark:border-slate-700 pb-5">
-            <div className="inline-flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-3 py-1 rounded-full text-xs font-semibold text-emerald-700 dark:text-emerald-400 mb-3 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>{allowRegister ? (lang === 'bn' ? 'নাগরিক ও যুব কর্মী পোর্টাল · Civic Gate' : 'Civic & Youth Worker Portal · Civic Gate') : (lang === 'bn' ? 'পৌর কর্তৃপক্ষ লগইন · Municipal Admin Gate' : 'Municipal Authority Login · Municipal Admin Gate')}</span>
+        <div className="max-w-lg mx-auto bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-saas-md p-6 sm:p-8 space-y-6">
+          <div className="text-left border-b border-slate-100 dark:border-slate-800 pb-5">
+            <div className="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-3">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span>{allowRegister ? (lang === 'bn' ? 'নাগরিক ও যুব কর্মী পোর্টাল' : 'Civic & Youth Worker Portal') : (lang === 'bn' ? 'পৌর কর্তৃপক্ষ পোর্টাল' : 'Municipal Authority Portal')}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold font-headline text-slate-900 dark:text-white tracking-tight">{title}</h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">{subtitle}</p>
+            <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">{title}</h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">{subtitle}</p>
           </div>
 
           {allowRegister && (
-            <div className="grid grid-cols-2 bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl">
-              <button onClick={()=>setMode('login')} className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${mode==='login'?'bg-emerald-600 text-white shadow-sm':'text-slate-600 dark:text-slate-300 hover:text-slate-900'}`}>{lang === 'bn' ? 'লগইন (Login)' : 'Login'}</button>
-              <button onClick={()=>setMode('register')} className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${mode==='register'?'bg-emerald-600 text-white shadow-sm':'text-slate-600 dark:text-slate-300 hover:text-slate-900'}`}>{lang === 'bn' ? 'নিবন্ধন (Register)' : 'Register'}</button>
+            <div className="grid grid-cols-2 bg-slate-100/80 dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800 p-1 rounded-xl">
+              <button onClick={()=>setMode('login')} className={`py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${mode==='login'?'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-saas-xs':'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>{lang === 'bn' ? 'লগইন (Login)' : 'Login'}</button>
+              <button onClick={()=>setMode('register')} className={`py-2 rounded-lg text-xs font-medium transition-all cursor-pointer ${mode==='register'?'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-saas-xs':'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`}>{lang === 'bn' ? 'নিবন্ধন (Register)' : 'Register'}</button>
             </div>
           )}
 
@@ -350,24 +350,24 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
             {allowRegister && mode==='register' && (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{lang === 'bn' ? 'পূর্ণ নাম (Full Name)' : 'Full Name'}</label>
-                  <input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={lang === 'bn' ? 'আপনার নাম' : 'Full name'} autoComplete="name" className="w-full rounded-xl p-3.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm focus:outline-none"/>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{lang === 'bn' ? 'পূর্ণ নাম (Full Name)' : 'Full Name'}</label>
+                  <input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder={lang === 'bn' ? 'আপনার নাম' : 'Full name'} autoComplete="name" className="w-full rounded-lg px-3.5 py-2.5 text-sm bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-700/80 focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs focus:outline-none"/>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{lang === 'bn' ? 'ফোন নম্বর (Phone Number)' : 'Phone Number'}</label>
-                  <input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="01XXXXXXXXX" autoComplete="tel" className="w-full rounded-xl p-3.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm focus:outline-none"/>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{lang === 'bn' ? 'ফোন নম্বর (Phone Number)' : 'Phone Number'}</label>
+                  <input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} placeholder="01XXXXXXXXX" autoComplete="tel" className="w-full rounded-lg px-3.5 py-2.5 text-sm bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-700/80 focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs focus:outline-none"/>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{lang === 'bn' ? 'পেমেন্ট অ্যাকাউন্ট (MFS / Stripe)' : 'Payout Account (MFS / Stripe)'}</label>
-                  <input value={form.payoutAccount || ''} onChange={e=>setForm({...form,payoutAccount:e.target.value})} placeholder={lang === 'bn' ? 'অ্যাকাউন্ট নম্বর (ঐচ্ছিক)' : 'Account details (optional)'} className="w-full rounded-xl p-3.5 text-sm bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm focus:outline-none"/>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{lang === 'bn' ? 'পেমেন্ট অ্যাকাউন্ট (MFS / Stripe)' : 'Payout Account (MFS / Stripe)'}</label>
+                  <input value={form.payoutAccount || ''} onChange={e=>setForm({...form,payoutAccount:e.target.value})} placeholder={lang === 'bn' ? 'অ্যাকাউন্ট নম্বর (ঐচ্ছিক)' : 'Account details (optional)'} className="w-full rounded-lg px-3.5 py-2.5 text-sm bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-700/80 focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs focus:outline-none"/>
                 </div>
               </>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
-                <span>{allowRegister ? (lang === 'bn' ? 'ইমেইল অ্যাড্রেস (Email Address)' : 'Email Address') : (lang === 'bn' ? 'অফিসার ইউজারনেম (Admin / Officer Username)' : 'Admin / Officer Username')}</span>
-                {!allowRegister && <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">e.g. admin or officer.ccc</span>}
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                <span>{allowRegister ? (lang === 'bn' ? 'ইমেইল অ্যাড্রেস' : 'Email Address') : (lang === 'bn' ? 'অফিসার ইউজারনেম' : 'Admin / Officer Username')}</span>
+                {!allowRegister && <span className="text-[11px] text-slate-400 font-mono">admin or officer.ccc</span>}
               </label>
               <input 
                 type={allowRegister ? 'email' : 'text'} 
@@ -375,14 +375,14 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                 onChange={e => setForm({...form, email: e.target.value})} 
                 placeholder={allowRegister ? (lang === 'bn' ? 'ইমেইল লিখুন' : 'Email address') : (lang === 'bn' ? 'অ্যাডমিন ইউজারনেম' : 'Admin username')} 
                 autoComplete="username" 
-                className="w-full rounded-xl p-3.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm focus:outline-none"
+                className="w-full rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-700/80 focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
-                <span>{lang === 'bn' ? 'পাসওয়ার্ড (Password)' : 'Password'}</span>
-                {!allowRegister && <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono">admin or demo password</span>}
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+                <span>{lang === 'bn' ? 'পাসওয়ার্ড' : 'Password'}</span>
+                {!allowRegister && <span className="text-[11px] text-slate-400 font-mono">admin or demo password</span>}
               </label>
               <div className="relative">
                 <input 
@@ -392,12 +392,12 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                   placeholder={lang === 'bn' ? 'পাসওয়ার্ড লিখুন' : 'Password'} 
                   autoComplete={mode === 'register' ? 'new-password' : 'current-password'} 
                   onKeyDown={e => e.key === 'Enter' && canSubmit && submit()} 
-                  className="w-full rounded-xl p-3.5 pr-16 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-sm focus:outline-none"
+                  className="w-full rounded-lg px-3.5 py-2.5 pr-16 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border border-slate-200/90 dark:border-slate-700/80 focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500 shadow-saas-xs focus:outline-none"
                 />
                 <button 
                   type="button" 
                   onClick={() => setShowPassword(value => !value)} 
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-emerald-600 cursor-pointer px-1 py-0.5"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer px-1 py-0.5"
                 >
                   {showPassword ? (lang === 'bn' ? 'লুকান' : 'Hide') : (lang === 'bn' ? 'দেখান' : 'Show')}
                 </button>
@@ -406,7 +406,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
 
             {registering && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">{lang === 'bn' ? 'পাসওয়ার্ড নিশ্চিত করুন (Confirm Password)' : 'Confirm Password'}</label>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{lang === 'bn' ? 'পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm Password'}</label>
                 <input 
                   type={showPassword ? 'text' : 'password'} 
                   value={form.confirmPassword} 
@@ -414,7 +414,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                   placeholder={lang === 'bn' ? 'আবার পাসওয়ার্ড লিখুন' : 'Confirm password'} 
                   autoComplete="new-password" 
                   onKeyDown={e => e.key === 'Enter' && canSubmit && submit()} 
-                  className={`w-full rounded-xl p-3.5 text-sm text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-900 border shadow-sm focus:outline-none ${form.confirmPassword && !passwordsMatch ? 'border-red-500' : 'border-slate-300 dark:border-slate-700'}`}
+                  className={`w-full rounded-lg px-3.5 py-2.5 text-sm text-slate-900 dark:text-white bg-white dark:bg-[#0D111A] border shadow-saas-xs focus:outline-none ${form.confirmPassword && !passwordsMatch ? 'border-red-400' : 'border-slate-200/90 dark:border-slate-700/80'}`}
                 />
                 <div className="flex justify-between text-[11px] px-1 mt-1 font-medium">
                   <span className={passwordValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}>{passwordValid ? (lang === 'bn' ? '✓ ৮+ অক্ষর' : '✓ 8+ chars') : (lang === 'bn' ? 'কমপক্ষে ৮ অক্ষর' : 'Min 8 chars')}</span>
@@ -424,7 +424,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
             )}
 
             {error && (
-              <div role="alert" className="rounded-xl border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/30 p-3.5 text-xs text-red-600 dark:text-red-400 flex items-center gap-2">
+              <div role="alert" className="rounded-lg border border-red-200/80 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 p-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
                 <Icon name="alert-circle" className="w-4 h-4 text-red-500 shrink-0"/>
                 <span>{error}</span>
               </div>
@@ -433,43 +433,43 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
             <button 
               onClick={() => submit()} 
               disabled={!canSubmit} 
-              className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-lg bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-40 text-white dark:text-slate-900 font-medium text-sm shadow-saas-xs transition-all cursor-pointer flex items-center justify-center gap-2"
             >
-              <Icon name="shield-check" className="w-5 h-5 text-white" />
-              <span>{busy ? (lang === 'bn' ? 'প্রবেশ করা হচ্ছে…' : 'Signing in…') : mode === 'register' ? (lang === 'bn' ? 'অ্যাকাউন্ট তৈরি করুন →' : 'Create Account →') : (lang === 'bn' ? 'লগইন করুন ও প্রবেশ করুন →' : 'Sign In & Enter Console →')}</span>
+              <Icon name="shield-check" className="w-4 h-4" />
+              <span>{busy ? (lang === 'bn' ? 'প্রবেশ করা হচ্ছে…' : 'Signing in…') : mode === 'register' ? (lang === 'bn' ? 'অ্যাকাউন্ট তৈরি করুন' : 'Create Account') : (lang === 'bn' ? 'লগইন করুন ও প্রবেশ করুন' : 'Sign In to Workspace')}</span>
             </button>
           </div>
 
           {/* QUICK DEMO LOGIN SHORTCUTS */}
           {demoCredentials && (
-            <div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-3">
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{lang === 'bn' ? 'দ্রুত পরীক্ষামূলক লগইন (Demo Access)' : 'Quick Demo Access'}</span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">1-CLICK ACCESS</span>
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{lang === 'bn' ? 'দ্রুত পরীক্ষামূলক লগইন' : 'Quick Demo Access'}</span>
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">1-Click</span>
               </div>
 
               <button 
                 type="button" 
                 onClick={() => setForm({...form, email: 'admin', password: 'admin'})} 
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 p-3.5 text-left hover:border-emerald-500/50 hover:bg-emerald-50/20 dark:hover:bg-emerald-950/20 transition-all cursor-pointer flex items-center justify-between gap-3 group shadow-sm"
+                className="w-full rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0D111A] p-3 text-left hover:border-slate-300 dark:hover:border-slate-700 hover:bg-white dark:hover:bg-slate-800/60 transition-all cursor-pointer flex items-center justify-between gap-3 group"
               >
                 <div>
-                  <div className="font-bold text-xs text-slate-900 dark:text-white group-hover:text-emerald-600 transition-colors">
-                    {lang === 'bn' ? '⚡ বিচারক ও অ্যাডমিন টেস্ট অ্যাক্সেস' : '⚡ Judge demo access (Administrator)'}
+                  <div className="font-medium text-xs text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
+                    {lang === 'bn' ? 'বিচারক ও অ্যাডমিন ডেমো অ্যাক্সেস' : 'Judge demo access (Administrator)'}
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    {lang === 'bn' ? 'স্বয়ংক্রিয় পূরণ: ইউজারনেম: admin · পাসওয়ার্ড: admin' : 'Fills: username: admin · password: admin'}
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+                    admin / admin
                   </div>
                 </div>
-                <span className="shrink-0 text-xs px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold shadow-sm">
-                  {lang === 'bn' ? 'অ্যাডমিন পূরণ' : 'FILL ADMIN'}
+                <span className="shrink-0 text-[11px] px-2.5 py-1 rounded-md border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#111622] text-slate-700 dark:text-slate-200 font-medium">
+                  {lang === 'bn' ? 'অ্যাডমিন পূরণ' : 'Fill Admin'}
                 </span>
               </button>
 
-              <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 space-y-2.5">
-                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                  <span>{lang === 'bn' ? 'সিটি করপোরেশন ও পৌর অফিসার (Direct Officer Login)' : 'Municipal Corporation & Officer Login'}</span>
-                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">{lang === 'bn' ? 'তাৎক্ষণিক সেশন' : 'Instant Session'}</span>
+              <div className="p-3 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0D111A] space-y-2.5">
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                  <span>{lang === 'bn' ? 'সিটি করপোরেশন ও পৌর অফিসার' : 'Authority Officer Accounts'}</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400">{lang === 'bn' ? 'তাৎক্ষণিক সেশন' : 'Instant Session'}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
@@ -483,10 +483,10 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                       type="button"
                       data-testid={`login-${item.code}`}
                       onClick={() => onDemoOfficerLogin ? onDemoOfficerLogin(item.code) : setForm({...form, email: item.code})}
-                      className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-emerald-500 hover:text-emerald-600 transition-all shadow-sm cursor-pointer"
+                      className="rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#111622] p-2.5 text-left text-xs text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-600 transition-all shadow-saas-xs cursor-pointer"
                     >
-                      <div className="font-semibold">{item.label}</div>
-                      <div className="text-[10px] text-slate-400 font-mono">{item.code}</div>
+                      <div className="font-medium">{item.label}</div>
+                      <div className="text-[10px] text-slate-400 font-mono mt-0.5">{item.code}</div>
                     </button>
                   ))}
                 </div>
@@ -2005,121 +2005,96 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
         <div className="min-h-screen flex flex-col bg-surface font-sans text-ink-primary transition-colors duration-200">
           <a href="#main-content" className="skip-link">Skip to main content</a>
 
-          {/* TOP MUNICIPAL SERVICE TICKER RIBBON */}
-          <div className="w-full bg-emerald-950 text-emerald-100 border-b border-emerald-900 py-1.5 px-4 overflow-hidden whitespace-nowrap">
-            <div className="max-w-7xl mx-auto flex items-center justify-between text-xs font-sans">
-              <div className="inline-flex items-center gap-4 sm:gap-6 overflow-hidden">
-                <span className="flex items-center gap-2 font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shadow-[0_0_8px_#34D399]"></span>
-                  <span>{t.tickerStatus}</span>
-                </span>
-                <span className="text-emerald-700">|</span>
-                <span className="text-emerald-300 font-semibold hidden md:inline">{t.tickerPill1}</span>
-                <span className="text-emerald-700 hidden md:inline">|</span>
-                <span className="hidden sm:inline">{t.tickerPill2}</span>
-                <span className="text-emerald-700 hidden sm:inline">|</span>
-                <span className="text-amber-300 font-medium">{t.tickerPill3} {reports.length}</span>
-              </div>
-              <div className="hidden lg:flex items-center gap-3 text-emerald-200 text-[11px] font-medium">
-                <span>🏛️ {t.tickerPill4}</span>
-              </div>
-            </div>
-          </div>
-
           {/* HEADER / NAVIGATION */}
-          <header className="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
-            <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between gap-6">
-              <div className="flex items-center gap-4 lg:gap-6">
-                <button aria-label="UrbanFix home" className="flex shrink-0 items-center gap-2.5 text-left focus:outline-none cursor-pointer" onClick={() => setActiveTab('landing')}>
-                  <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-sm">
-                    <Icon name="check" className="w-5 h-5 text-white stroke-[3]" />
+          <header className="sticky top-0 z-50 bg-white/90 dark:bg-[#090C12]/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
+                <button aria-label="UrbanFix home" className="flex shrink-0 items-center gap-2.5 text-left focus:outline-none cursor-pointer group" onClick={() => setActiveTab('landing')}>
+                  <div className="w-8 h-8 rounded-lg bg-slate-900 dark:bg-white flex items-center justify-center shadow-saas-xs">
+                    <Icon name="check" className="w-4 h-4 text-emerald-400 dark:text-emerald-600 stroke-[2.75]" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="font-headline font-bold text-lg tracking-tight text-slate-900 dark:text-white leading-none">UrbanFix BD</span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">{lang === 'bn' ? 'ডিজিটাল পৌর নাগরিক প্ল্যাটফর্ম' : 'Municipal Civic Portal'}</span>
+                    <span className="font-semibold text-[15px] tracking-tight text-slate-900 dark:text-white leading-none">UrbanFix BD</span>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium mt-0.5">{lang === 'bn' ? 'ডিজিটাল পৌর নাগরিক প্ল্যাটফর্ম' : 'Civic Operations Platform'}</span>
                   </div>
                 </button>
-                <div className="hidden xl:flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981]"></span>
-                  <span className="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">{lang === 'bn' ? 'লাইভ পৌর নেটওয়ার্ক' : 'Live Civic Sync'}</span>
-                </div>
+
+                <nav className="hidden md:flex items-center gap-1 text-[13px]">
+                  {[
+                    { id: 'landing', label: t.home, enLabel: 'Home' },
+                    { id: 'report', label: t.reportIssue, enLabel: 'Report Issue' },
+                    { id: 'track', label: t.trackReport, enLabel: 'Track Report' },
+                    { id: 'map', label: t.publicMap, enLabel: 'Public Map' },
+                    { id: 'docs', label: lang === 'bn' ? 'ডকুমেন্টেশন' : 'Docs', enLabel: 'Documentation' },
+                  ].map((tab) => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        onClick={() => { if (tab.id === 'track') { setSelectedReport(null); setSubmittedReportId(''); } setActiveTab(tab.id); }}
+                        aria-label={tab.enLabel}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-slate-100 dark:bg-slate-800/90 text-slate-900 dark:text-white font-medium'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/50 font-normal'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </nav>
               </div>
 
-              <nav className="hidden md:flex items-center gap-1.5 lg:gap-2 text-xs font-semibold">
-                {[
-                  { id: 'landing', label: t.home, enLabel: 'Home' },
-                  { id: 'report', label: t.reportIssue, enLabel: 'Report Issue' },
-                  { id: 'track', label: t.trackReport, enLabel: 'Track Report' },
-                  { id: 'map', label: t.publicMap, enLabel: 'Public Map' },
-                  { id: 'docs', label: lang === 'bn' ? 'ডকুমেন্টেশন' : 'Docs', enLabel: 'Documentation' },
-                ].map((tab) => {
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => { if (tab.id === 'track') { setSelectedReport(null); setSubmittedReportId(''); } setActiveTab(tab.id); }}
-                      aria-label={tab.enLabel}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={`px-4 py-2 rounded-xl transition-all cursor-pointer ${
-                        isActive 
-                          ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-800 shadow-sm'
-                          : 'border border-transparent text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </nav>
-
-              <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+              <div className="flex shrink-0 items-center gap-2">
                 {/* BILINGUAL LANGUAGE TOGGLE (বাংলা / EN) */}
-                <button 
+                <button
                   onClick={() => setLang(l => l === 'bn' ? 'en' : 'bn')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-white dark:hover:bg-slate-700 text-xs font-bold shadow-sm hover:border-emerald-500 transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-xs transition-colors cursor-pointer shadow-saas-xs"
                   title="Switch Language / ভাষা পরিবর্তন করুন"
                   aria-label="Language Toggle"
                 >
-                  <span className={lang === 'bn' ? 'text-emerald-700 dark:text-emerald-400 font-black' : 'text-slate-400 font-normal'}>বাং</span>
-                  <span className="text-slate-300 dark:text-slate-600 font-normal">|</span>
-                  <span className={lang === 'en' ? 'text-emerald-700 dark:text-emerald-400 font-black' : 'text-slate-400 font-normal'}>EN</span>
+                  <span className={lang === 'bn' ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-400 font-normal'}>বাং</span>
+                  <span className="text-slate-300 dark:text-slate-700">/</span>
+                  <span className={lang === 'en' ? 'text-slate-900 dark:text-white font-semibold' : 'text-slate-400 font-normal'}>EN</span>
                 </button>
 
                 {/* THEME TOGGLE */}
-                <button 
-                  onClick={() => setDarkMode(value => !value)} 
-                  aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`} 
-                  title={`Switch to ${darkMode ? 'light' : 'dark'} mode`} 
-                  className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+                <button
+                  onClick={() => setDarkMode(value => !value)}
+                  aria-label={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+                  title={`Switch to ${darkMode ? 'light' : 'dark'} mode`}
+                  className="w-8 h-8 rounded-lg border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111622] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center shadow-saas-xs transition-colors cursor-pointer"
                 >
-                  <Icon name={darkMode ? 'sun' : 'moon'} className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <Icon name={darkMode ? 'sun' : 'moon'} className="w-3.5 h-3.5" />
                 </button>
 
                 {/* LOGOUT BUTTON WHEN LOGGED IN */}
                 {authUser && (
-                  <button 
+                  <button
                     data-testid="nav-logout-btn"
-                    onClick={() => logout('landing')} 
+                    onClick={() => logout('landing')}
                     aria-label="Log Out"
-                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 flex items-center gap-1.5 cursor-pointer shadow-sm transition-all"
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111622] text-slate-600 dark:text-slate-300 hover:text-red-600 hover:border-red-200 dark:hover:border-red-900/60 flex items-center gap-1.5 cursor-pointer shadow-saas-xs transition-colors"
                     title={`Signed in as ${authUser.name || authUser.email}. Click to log out.`}
                   >
-                    <Icon name="log-out" className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
+                    <Icon name="log-out" className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">Log Out</span>
                   </button>
                 )}
 
                 {/* AUTHORITY PORTAL BUTTON */}
-                <button 
+                <button
                   onClick={() => setActiveTab('admin')}
                   aria-label="Authority Portal"
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer shadow-sm ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer shadow-saas-xs ${
                     activeTab === 'admin'
-                      ? 'bg-emerald-600 text-white font-bold border-emerald-700'
-                      : 'bg-slate-900 hover:bg-slate-800 text-white border-slate-900'
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : 'bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900'
                   }`}
                 >
-                  <Icon name="shield-alert" className="w-4 h-4 text-emerald-400" />
+                  <Icon name="shield-check" className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">{t.authorityPortal}</span>
                 </button>
               </div>
@@ -2127,19 +2102,19 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
           </header>
 
           {/* MOBILE BOTTOM NAVIGATION */}
-          <nav aria-label="Mobile navigation" className="mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-4 shadow-lg">
+          <nav aria-label="Mobile navigation" className="mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-50 bg-white/95 dark:bg-[#090C12]/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-2 py-1.5 grid grid-cols-4">
             {[
               ['landing','home','Home'], ['report','camera','Report'], ['track','search','Track'],
               ['map','map','Map']
             ].map(([id, icon, label]) => {
               const isActive = activeTab === id;
               return (
-                <button 
-                  key={id} 
-                  aria-current={isActive ? 'page' : undefined} 
+                <button
+                  key={id}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => { if (id === 'track') { setSelectedReport(null); setSubmittedReportId(''); } setActiveTab(id); }}
-                  className={`min-w-0 min-h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold transition-all ${
-                    isActive ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-bold' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  className={`min-w-0 min-h-11 rounded-lg flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-medium transition-colors ${
+                    isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
                   <Icon name={icon} className="w-4 h-4"/>
@@ -2152,8 +2127,8 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
           {/* TOAST NOTIFICATION */}
           {toast && (
             <div role="status" aria-live="polite" className="fixed bottom-24 md:bottom-8 right-4 md:right-8 z-50">
-              <div className="bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-100 border border-slate-700 dark:border-slate-600 px-4 py-3 rounded-xl shadow-xl flex items-center gap-3">
-                <Icon name="activity" className="w-4 h-4 text-emerald-400 shrink-0" />
+              <div className="bg-slate-900 dark:bg-[#111622] text-white border border-slate-800 px-4 py-3 rounded-xl shadow-saas-lg flex items-center gap-2.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                 <span className="text-xs font-medium leading-snug">{toast}</span>
               </div>
             </div>
@@ -2167,146 +2142,125 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
               onReset={() => refreshData(authUserRef.current)}
               onGoHome={() => setActiveTab('landing')}
             >
-            {/* 1. LANDING PAGE (GovTech Civic Trust Design System) */}
+            {/* 1. LANDING PAGE (Kintsugi Minimal SaaS Design System) */}
             {activeTab === 'landing' && (
               <div className="flex flex-col w-full">
                 {/* HERO SECTION */}
-                <section aria-labelledby="hero-title" className="w-full border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-12 md:py-20 transition-colors">
+                <section aria-labelledby="hero-title" className="w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-[#090C12] py-14 md:py-20 transition-colors">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
                       {/* Left Column: Primary Messaging & Trigger Actions */}
-                      <div className="lg:col-span-7 flex flex-col justify-between">
-                        <div className="flex flex-col">
-                          {/* Official Republic Badge */}
-                          <div className="inline-flex items-center gap-2 self-start bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-3.5 py-1.5 rounded-full text-xs font-semibold text-emerald-800 dark:text-emerald-300 shadow-sm mb-5">
-                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span>🏛️ {t.govBadge}</span>
-                          </div>
+                      <div className="lg:col-span-7 flex flex-col">
+                        <div className="inline-flex items-center gap-2 self-start bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 px-3 py-1 rounded-full text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-6">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          <span>{t.govBadge}</span>
+                        </div>
 
-                          {/* Massive Punchy Headline */}
-                          <h1 id="hero-title" className="font-headline text-3xl sm:text-5xl lg:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.2] mb-4">
-                            {t.heroTitle1}<br/>
-                            <span className="text-emerald-600 dark:text-emerald-400">
-                              {t.heroTitle2}
-                            </span>
-                          </h1>
+                        <h1 id="hero-title" className="text-3xl sm:text-5xl font-semibold text-slate-900 dark:text-white tracking-tight leading-[1.15] mb-4">
+                          {t.heroTitle1}<br/>
+                          <span className="text-emerald-600 dark:text-emerald-400">
+                            {t.heroTitle2}
+                          </span>
+                        </h1>
 
-                          {/* Subtext */}
-                          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-xl mb-7 leading-relaxed font-normal">
-                            {t.heroSubtext}
-                          </p>
+                        <p className="text-base text-slate-500 dark:text-slate-400 max-w-xl mb-8 leading-relaxed">
+                          {t.heroSubtext}
+                        </p>
 
-                          {/* Action CTAs: GovTech Primary & Secondary Buttons */}
-                          <div className="flex flex-wrap items-center gap-3.5 mb-8">
-                            <button 
-                              onClick={() => { setReportStep(1); setActiveTab('report'); }}
-                              aria-label="Report an Issue"
-                              className="inline-flex items-center justify-center gap-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm sm:text-base px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition-all cursor-pointer" 
-                              data-path="report-issue"
-                            >
-                              <Icon name="camera" className="w-5 h-5 text-white" />
-                              <span>{t.reportBtn} →</span>
-                            </button>
-                            <button 
-                              onClick={() => { setSelectedReport(null); setTrackingError(''); setActiveTab('track'); }}
-                              aria-label="Track a Report"
-                              className="inline-flex items-center justify-center gap-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 active:bg-slate-100 text-slate-800 dark:text-slate-100 font-semibold text-sm sm:text-base border border-slate-300 dark:border-slate-700 px-6 py-3.5 rounded-xl shadow-sm hover:shadow transition-all cursor-pointer" 
-                              data-path="track-report"
-                            >
-                              <Icon name="search" className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                              <span>{t.trackBtn}</span>
-                            </button>
-                          </div>
+                        <div className="flex flex-wrap items-center gap-3 mb-9">
+                          <button
+                            onClick={() => { setReportStep(1); setActiveTab('report'); }}
+                            aria-label="Report an Issue"
+                            className="inline-flex items-center justify-center gap-2 bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 font-medium text-sm px-5 py-3 rounded-xl shadow-saas-sm transition-colors cursor-pointer"
+                            data-path="report-issue"
+                          >
+                            <Icon name="camera" className="w-4 h-4" />
+                            <span>{t.reportBtn}</span>
+                            <Icon name="arrow-right" className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => { setSelectedReport(null); setTrackingError(''); setActiveTab('track'); }}
+                            aria-label="Track a Report"
+                            className="inline-flex items-center justify-center gap-2 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-sm border border-slate-200/90 dark:border-slate-700/80 px-5 py-3 rounded-xl shadow-saas-xs transition-colors cursor-pointer"
+                            data-path="track-report"
+                          >
+                            <Icon name="search" className="w-4 h-4 text-slate-400" />
+                            <span>{t.trackBtn}</span>
+                          </button>
+                        </div>
 
-                          {/* Trust / Value Proposition Checklist */}
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">✓</div>
-                              <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">{t.check1}</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-5 border-t border-slate-100 dark:border-slate-800/80">
+                          {[t.check1, t.check2, t.check3].map((label, idx) => (
+                            <div key={idx} className="flex items-center gap-2">
+                              <div className="w-4 h-4 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center text-[10px] font-semibold shrink-0">✓</div>
+                              <span className="text-xs text-slate-600 dark:text-slate-400">{label}</span>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">✓</div>
-                              <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">{t.check2}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center text-xs font-bold">✓</div>
-                              <span className="text-xs text-slate-700 dark:text-slate-300 font-medium">{t.check3}</span>
-                            </div>
-                          </div>
+                          ))}
                         </div>
                       </div>
 
                       {/* Right Column: Featured Public Report Card */}
                       <div className="lg:col-span-5 w-full">
-                        <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden flex flex-col relative transition-all">
-                          {/* Card Header Ribbon */}
-                          <div className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 px-5 py-3 flex items-center justify-between">
+                        <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-saas-md overflow-hidden flex flex-col">
+                          <div className="bg-[#F9FAFB] dark:bg-[#0D111A]/60 border-b border-slate-100 dark:border-slate-800 px-5 py-3 flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <Icon name="globe" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">{lang === 'bn' ? 'সাম্প্রতিক নাগরিক রিপোর্ট' : 'Recent Public Report'}</span>
+                              <Icon name="globe" className="w-3.5 h-3.5 text-slate-400" />
+                              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">{lang === 'bn' ? 'সাম্প্রতিক নাগরিক রিপোর্ট' : 'Recent Public Report'}</span>
                             </div>
-                            <span className="bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
-                              {lang === 'bn' ? 'সরাসরি পর্যবেক্ষণ' : 'Live Incident'}
+                            <span className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[11px] font-medium px-2.5 py-0.5 rounded-full">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              {lang === 'bn' ? 'সরাসরি পর্যবেক্ষণ' : 'Live'}
                             </span>
                           </div>
 
-                          {/* Card Visual Evidence / Image container */}
-                          <div className="relative h-52 bg-slate-100 dark:bg-slate-900 overflow-hidden group">
-                            <img 
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                          <div className="relative h-52 bg-slate-100 dark:bg-slate-900 overflow-hidden">
+                            <img
+                              className="w-full h-full object-cover"
                               alt="Civic report evidence"
-                              src={featuredReport?.beforeImage || featuredReport?.image_url || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&q=80&w=800"} 
+                              src={featuredReport?.beforeImage || featuredReport?.image_url || "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&q=80&w=800"}
                             />
-                            <div className="absolute bottom-2 left-2 bg-slate-900/85 text-white px-2.5 py-1 rounded-lg text-[10px] font-mono flex items-center gap-1.5 backdrop-blur-sm">
-                              <Icon name="camera" className="w-3.5 h-3.5 text-emerald-400" />
-                              <span>PHOTO-LOG #{featuredReport?.id || '4092-B'}</span>
+                            <div className="absolute bottom-2.5 left-2.5 bg-slate-900/80 text-white px-2.5 py-1 rounded-md text-[10px] font-mono flex items-center gap-1.5 backdrop-blur-sm">
+                              <Icon name="camera" className="w-3 h-3 text-emerald-400" />
+                              <span>#{featuredReport?.id || '4092-B'}</span>
                             </div>
                           </div>
 
-                          {/* Incident Details */}
                           <div className="p-5 flex flex-col gap-3">
                             <div className="flex items-center justify-between">
-                              {/* Status Pill */}
-                              <div className="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 px-2.5 py-0.5 rounded-full">
-                                <span className={`w-2 h-2 rounded-full ${featuredReport?.status === 'Resolved' ? 'bg-emerald-500 shadow-[0_0_6px_#10B981]' : 'bg-amber-500 animate-ping'}`}></span>
-                                <span className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">{featuredReport?.status || 'In Progress'}</span>
+                              <div className="inline-flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 px-2.5 py-0.5 rounded-full">
+                                <span className={`w-1.5 h-1.5 rounded-full ${featuredReport?.status === 'Resolved' ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
+                                <span className="text-[11px] font-medium text-slate-700 dark:text-slate-300">{featuredReport?.status || 'In Progress'}</span>
                               </div>
-                              <span className="text-[11px] text-slate-400 font-medium">{lang === 'bn' ? 'আজকের আপডেট' : 'Updated recently'}</span>
+                              <span className="text-[11px] text-slate-400">{lang === 'bn' ? 'আজকের আপডেট' : 'Updated recently'}</span>
                             </div>
 
-                            {/* Incident Title and Description */}
-                            <h2 className="font-headline text-sm font-bold text-slate-900 dark:text-white leading-snug line-clamp-2">
+                            <h2 className="text-sm font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2">
                               {featuredReport?.title || 'Severe waterlogging and overflow along Muradpur main road following morning rainfall.'}
                             </h2>
 
-                            {/* Location Tag Meta */}
-                            <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-700/50 px-3 py-1.5 rounded-lg text-xs text-slate-700 dark:text-slate-300">
-                              <Icon name="map-pin" className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                              <span className="font-medium truncate">
-                                {featuredReport?.location || 'Muradpur Junction, Ward 08'}
-                              </span>
+                            <div className="flex items-center gap-1.5 bg-slate-50/80 dark:bg-[#0D111A] border border-slate-100 dark:border-slate-800 px-3 py-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-300">
+                              <Icon name="map-pin" className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                              <span className="truncate">{featuredReport?.location || 'Muradpur Junction, Ward 08'}</span>
                             </div>
 
-                            {/* Metadata Key-Value Spec Grid */}
-                            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 dark:border-slate-700 pt-2.5 text-[11px]">
+                            <div className="grid grid-cols-2 gap-2 border-t border-slate-100 dark:border-slate-800 pt-3 text-[11px]">
                               <div>
-                                <span className="text-slate-400 block text-[10px]">{lang === 'bn' ? 'অভিযোগ নং:' : 'Report ID:'}</span>
-                                <span className="font-bold font-mono text-slate-800 dark:text-slate-200">#{featuredReport?.id || 'UF-2026-0841'}</span>
+                                <span className="text-slate-400 block text-[10px]">{lang === 'bn' ? 'অভিযোগ নং' : 'Report ID'}</span>
+                                <span className="font-medium font-mono text-slate-800 dark:text-slate-200">#{featuredReport?.id || 'UF-2026-0841'}</span>
                               </div>
                               <div>
-                                <span className="text-slate-400 block text-[10px]">{lang === 'bn' ? 'দায়িত্বপ্রাপ্ত দপ্তর:' : 'Assigned Dept:'}</span>
-                                <span className="font-semibold text-slate-800 dark:text-slate-200 truncate block">{featuredReport?.department || 'Road Maintenance'}</span>
+                                <span className="text-slate-400 block text-[10px]">{lang === 'bn' ? 'দায়িত্বপ্রাপ্ত দপ্তর' : 'Assigned Dept'}</span>
+                                <span className="font-medium text-slate-800 dark:text-slate-200 truncate block">{featuredReport?.department || 'Road Maintenance'}</span>
                               </div>
                             </div>
 
-                            {/* Card Action Button */}
-                            <div className="mt-1 pt-2 border-t border-slate-200 dark:border-slate-700">
-                              <button 
-                                onClick={() => setActiveTab('map')} 
-                                className="w-full flex items-center justify-between bg-emerald-50 dark:bg-slate-700/60 hover:bg-emerald-600 hover:text-white text-emerald-800 dark:text-emerald-300 px-3.5 py-2 rounded-xl transition-colors text-xs font-semibold cursor-pointer"
+                            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                              <button
+                                onClick={() => setActiveTab('map')}
+                                className="w-full flex items-center justify-between bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 px-3.5 py-2 rounded-lg transition-colors text-xs font-medium cursor-pointer"
                               >
                                 <span>{lang === 'bn' ? 'সকল উন্মুক্ত রিপোর্ট দেখুন' : 'View all public reports'}</span>
-                                <Icon name="arrow-right" className="w-4 h-4" />
+                                <Icon name="arrow-right" className="w-3.5 h-3.5 text-slate-400" />
                               </button>
                             </div>
                           </div>
@@ -2317,310 +2271,166 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                 </section>
 
                 {/* QUICK CITIZEN ISSUE CATEGORIES */}
-                <section className="w-full bg-slate-50 dark:bg-slate-900/50 py-12 md:py-16 border-b border-slate-200 dark:border-slate-800 transition-colors">
+                <section className="w-full bg-[#FAFAFB] dark:bg-[#0D111A] py-14 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="max-w-2xl mb-8">
-                      <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
+                      <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mb-1.5">
                         {t.categoriesBadge}
                       </div>
-                      <h2 className="font-headline text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                      <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight">
                         {t.categoriesTitle}
                       </h2>
-                      <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                      <p className="text-sm text-slate-500 dark:text-slate-400 mt-1.5">
                         {t.categoriesSub}
                       </p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       {[
-                        {
-                          title: t.catRoadsTitle,
-                          desc: t.catRoadsSub,
-                          icon: 'hammer',
-                          color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-                          cat: 'Road Infrastructure'
-                        },
-                        {
-                          title: t.catDrainageTitle,
-                          desc: t.catDrainageSub,
-                          icon: 'droplets',
-                          color: 'bg-blue-50 text-blue-700 border-blue-200',
-                          cat: 'Drainage & Sewerage'
-                        },
-                        {
-                          title: t.catWasteTitle,
-                          desc: t.catWasteSub,
-                          icon: 'trash-2',
-                          color: 'bg-amber-50 text-amber-700 border-amber-200',
-                          cat: 'Waste Management'
-                        },
-                        {
-                          title: t.catLightsTitle,
-                          desc: t.catLightsSub,
-                          icon: 'zap',
-                          color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-                          cat: 'Street Lighting'
-                        }
+                        { title: t.catRoadsTitle, desc: t.catRoadsSub, icon: 'hammer', cat: 'Road Infrastructure' },
+                        { title: t.catDrainageTitle, desc: t.catDrainageSub, icon: 'droplets', cat: 'Drainage & Sewerage' },
+                        { title: t.catWasteTitle, desc: t.catWasteSub, icon: 'trash-2', cat: 'Waste Management' },
+                        { title: t.catLightsTitle, desc: t.catLightsSub, icon: 'zap', cat: 'Street Lighting' },
                       ].map((item, idx) => (
-                        <div 
+                        <button
+                          type="button"
                           key={idx}
                           onClick={() => {
                             setReportForm(prev => ({ ...prev, category: item.cat }));
                             setReportStep(1);
                             setActiveTab('report');
                           }}
-                          className="p-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-emerald-500 dark:hover:border-emerald-500 transition-all cursor-pointer flex flex-col justify-between group"
+                          className="text-left p-5 rounded-2xl bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 shadow-saas-xs hover:shadow-saas-sm hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer flex flex-col justify-between group"
                         >
                           <div>
-                            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-3 group-hover:scale-110 transition-transform">
-                              <Icon name={item.icon} className="w-5 h-5" />
+                            <div className="w-9 h-9 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 mb-4 transition-colors">
+                              <Icon name={item.icon} className="w-4 h-4" />
                             </div>
-                            <h3 className="font-headline font-bold text-base text-slate-900 dark:text-white mb-1 group-hover:text-emerald-600 transition-colors">
+                            <h3 className="font-semibold text-sm text-slate-900 dark:text-white mb-1">
                               {item.title}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                               {item.desc}
                             </p>
                           </div>
-                          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                          <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                             <span>{lang === 'bn' ? 'অভিযোগ করুন' : 'Report Now'}</span>
-                            <span className="group-hover:translate-x-1 transition-transform">→</span>
+                            <Icon name="arrow-right" className="w-3.5 h-3.5" />
                           </div>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
                 </section>
 
-                {/* "HOW IT WORKS" 3-STEP PROCESS SECTION */}
-                <section aria-labelledby="workflow-title" className="w-full bg-[#050B14] py-14 md:py-20 text-white border-y border-slate-800 transition-colors">
+                {/* "HOW IT WORKS" 3-STEP PROCESS SECTION (UNIFIED LIGHT/DARK KINTSUGI GRID) */}
+                <section aria-labelledby="workflow-title" className="w-full bg-white dark:bg-[#090C12] py-14 md:py-18 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    {/* Section Header */}
                     <div className="max-w-2xl mb-8">
-                      <h2 id="workflow-title" className="font-headline text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-2">
+                      <h2 id="workflow-title" className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight mb-1.5">
                         {t.howItWorksTitle}
                       </h2>
-                      <p className="text-sm sm:text-base text-slate-400">
+                      <p className="text-sm text-slate-500 dark:text-slate-400">
                         {t.howItWorksSub}
                       </p>
                     </div>
 
-                    {/* Unified 3-Column Box Container Matching Reference Image */}
-                    <div className="border border-[#1E293B] rounded-xl overflow-hidden bg-[#0A101D] shadow-2xl">
-                      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1E293B]">
-                        {/* Step 01: Report */}
-                        <div className="p-6 md:p-8 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center justify-between mb-6">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-[#38BDF8] select-none tracking-tight">
-                                {t.step1Num || '01'}
-                              </span>
-                              <div className="w-10 h-10 rounded-md bg-[#0C243C] border border-[#0284C7]/60 flex items-center justify-center text-[#38BDF8]">
-                                <Icon name="camera" className="w-5 h-5" />
+                    <div className="border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-[#111622] shadow-saas-xs">
+                      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800">
+                        {[
+                          { num: t.step1Num || '01', icon: 'camera', title: t.step1Title, desc: t.step1Desc, meta: t.step1Meta },
+                          { num: t.step2Num || '02', icon: 'search', title: t.step2Title, desc: t.step2Desc, meta: t.step2Meta },
+                          { num: t.step3Num || '03', icon: 'check', title: t.step3Title, desc: t.step3Desc, meta: t.step3Meta },
+                        ].map((step) => (
+                          <div key={step.num} className="p-6 md:p-7 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center justify-between mb-5">
+                                <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 px-2.5 py-0.5 rounded-md">
+                                  {step.num}
+                                </span>
+                                <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                  <Icon name={step.icon} className="w-4 h-4" />
+                                </div>
                               </div>
+                              <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-1.5">
+                                {step.title}
+                              </h3>
+                              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                                {step.desc}
+                              </p>
                             </div>
-                            <h3 className="font-headline text-xl font-bold text-white mb-2">
-                              {t.step1Title}
-                            </h3>
-                            <p className="text-sm text-slate-400 leading-relaxed font-normal">
-                              {t.step1Desc}
-                            </p>
-                          </div>
-                          <div className="mt-8 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 bg-[#38BDF8] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.step1Meta}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Step 02: Track */}
-                        <div className="p-6 md:p-8 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center justify-between mb-6">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-white select-none tracking-tight">
-                                {t.step2Num || '02'}
+                            <div className="mt-6 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                {step.meta}
                               </span>
-                              <div className="w-10 h-10 rounded-md bg-[#131D2D] border border-[#223247] flex items-center justify-center text-[#38BDF8]">
-                                <Icon name="search" className="w-5 h-5" />
-                              </div>
                             </div>
-                            <h3 className="font-headline text-xl font-bold text-white mb-2">
-                              {t.step2Title}
-                            </h3>
-                            <p className="text-sm text-slate-400 leading-relaxed font-normal">
-                              {t.step2Desc}
-                            </p>
                           </div>
-                          <div className="mt-8 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 bg-[#38BDF8] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.step2Meta}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Step 03: Verify */}
-                        <div className="p-6 md:p-8 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center justify-between mb-6">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-[#10B981] select-none tracking-tight">
-                                {t.step3Num || '03'}
-                              </span>
-                              <div className="w-10 h-10 rounded-md bg-[#082820] border border-[#059669]/60 flex items-center justify-center text-[#10B981]">
-                                <Icon name="check" className="w-5 h-5" />
-                              </div>
-                            </div>
-                            <h3 className="font-headline text-xl font-bold text-white mb-2">
-                              {t.step3Title}
-                            </h3>
-                            <p className="text-sm text-slate-400 leading-relaxed font-normal">
-                              {t.step3Desc}
-                            </p>
-                          </div>
-                          <div className="mt-8 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 bg-[#10B981] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.step3Meta}
-                            </span>
-                          </div>
-                        </div>
+                        ))}
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* LIVE PERFORMANCE METRICS STRIP (Contiguous Cadastre Box Container) */}
-                <section className="w-full bg-[#030712] py-12 md:py-16 border-b border-slate-800 transition-colors">
+                {/* LIVE PERFORMANCE METRICS STRIP (CLEAN KINTSUGI KPI STRIP) */}
+                <section className="w-full bg-[#FAFAFB] dark:bg-[#0D111A] py-12 md:py-16 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="border border-[#1E293B] rounded-2xl overflow-hidden bg-[#0A101D] shadow-2xl">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#1E293B]">
-                        {/* Metric 01: Total Logged */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-white select-none tracking-tight">
-                                {t.metric1Val}
-                              </span>
-                              <div className="w-10 h-10 rounded-md bg-[#131D2D] border border-[#223247] flex items-center justify-center text-[#38BDF8]">
-                                <Icon name="inbox" className="w-5 h-5" />
+                    <div className="border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden bg-white dark:bg-[#111622] shadow-saas-xs">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-slate-800">
+                        {[
+                          { val: t.metric1Val, label: t.metric1Label, desc: t.metric1Desc, meta: t.metric1Meta, icon: 'inbox' },
+                          { val: t.metric2Val, label: t.metric2Label, desc: t.metric2Desc, meta: t.metric2Meta, icon: 'check-circle' },
+                          { val: t.metric3Val, label: t.metric3Label, desc: t.metric3Desc, meta: t.metric3Meta, icon: 'clock' },
+                          { val: t.metric4Val, label: t.metric4Label, desc: t.metric4Desc, meta: t.metric4Meta, icon: 'shield-check' },
+                        ].map((m, idx) => (
+                          <div key={idx} className="p-6 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center justify-between mb-4">
+                                <span className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-tight tabular-nums">
+                                  {m.val}
+                                </span>
+                                <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-500 dark:text-slate-400">
+                                  <Icon name={m.icon} className="w-4 h-4" />
+                                </div>
                               </div>
+                              <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
+                                {m.label}
+                              </h3>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                {m.desc}
+                              </p>
                             </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.metric1Label}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.metric1Desc}
-                            </p>
-                          </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#38BDF8] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.metric1Meta}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Metric 02: Resolution Rate */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-[#10B981] select-none tracking-tight">
-                                {t.metric2Val}
+                            <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                {m.meta}
                               </span>
-                              <div className="w-10 h-10 rounded-md bg-[#082820] border border-[#059669]/60 flex items-center justify-center text-[#10B981]">
-                                <Icon name="check-circle" className="w-5 h-5" />
-                              </div>
                             </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.metric2Label}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.metric2Desc}
-                            </p>
                           </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#10B981] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.metric2Meta}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Metric 03: Avg Dispatch Turn */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-[#F59E0B] select-none tracking-tight">
-                                {t.metric3Val}
-                              </span>
-                              <div className="w-10 h-10 rounded-md bg-[#241B08] border border-[#D97706]/60 flex items-center justify-center text-[#F59E0B]">
-                                <Icon name="clock" className="w-5 h-5" />
-                              </div>
-                            </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.metric3Label}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.metric3Desc}
-                            </p>
-                          </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#F59E0B] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.metric3Meta}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Metric 04: Open Transparency */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl font-black text-[#38BDF8] select-none tracking-tight">
-                                {t.metric4Val}
-                              </span>
-                              <div className="w-10 h-10 rounded-md bg-[#0C243C] border border-[#0284C7]/60 flex items-center justify-center text-[#38BDF8]">
-                                <Icon name="shield-check" className="w-5 h-5" />
-                              </div>
-                            </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.metric4Label}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.metric4Desc}
-                            </p>
-                          </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#38BDF8] inline-block flex-shrink-0"></span>
-                            <span className="font-mono text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                              {t.metric4Meta}
-                            </span>
-                          </div>
-                        </div>
+                        ))}
                       </div>
                     </div>
                   </div>
                 </section>
 
                 {/* INTERACTIVE BEFORE/AFTER SHOWCASE */}
-                <section className="w-full bg-white dark:bg-slate-900 py-12 md:py-16 border-b border-slate-200 dark:border-slate-800 transition-colors">
+                <section className="w-full bg-white dark:bg-[#090C12] py-14 border-b border-slate-200/80 dark:border-slate-800/80 transition-colors">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 sm:p-10 shadow-sm">
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                    <div className="bg-[#FAFAFB] dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-saas-xs">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
                         <div>
-                          <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider mb-1">
+                          <div className="text-xs font-medium text-emerald-700 dark:text-emerald-400 mb-1">
                             {t.sliderBadge}
                           </div>
-                          <h2 className="font-headline text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                          <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
                             {t.sliderTitle}
                           </h2>
-                          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
                             {t.sliderSub}
                           </p>
                         </div>
-                        <div className="inline-flex items-center gap-2 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-800 dark:text-emerald-300 self-start md:self-auto shadow-sm">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <div className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 px-3 py-1 rounded-full text-xs font-medium text-slate-700 dark:text-slate-300 self-start md:self-auto shadow-saas-xs">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                           <span>{t.sliderTag}</span>
                         </div>
                       </div>
@@ -2635,33 +2445,33 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                   </div>
                 </section>
 
-                {/* EMERGENCY CALLOUT & DIRECT CITIZEN DISPATCH BANNER */}
-                <section className="w-full bg-slate-50 dark:bg-slate-900/50 py-12 md:py-16 transition-colors">
+                {/* EMERGENCY CALLOUT & DIRECT CITIZEN DISPATCH BANNER (NO LOUD GRADIENTS) */}
+                <section className="w-full bg-[#FAFAFB] dark:bg-[#0D111A] py-14 transition-colors">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="bg-gradient-to-r from-emerald-700 to-teal-800 text-white rounded-3xl p-7 sm:p-10 shadow-lg flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 sm:p-9 shadow-saas-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                       <div className="flex flex-col max-w-xl text-left">
-                        <div className="inline-flex items-center gap-2 text-emerald-200 text-xs uppercase font-bold tracking-wider mb-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>
-                          <span>{lang === 'bn' ? 'জরুরি পৌর সাহায্য' : 'URGENT CITIZEN HOTLINE'}</span>
+                        <div className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs font-medium mb-2">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                          <span>{lang === 'bn' ? 'জরুরি পৌর সাহায্য' : 'Urgent Citizen Hotline'}</span>
                         </div>
-                        <h2 className="font-headline text-xl sm:text-2xl font-black tracking-tight mb-2">
+                        <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight mb-1.5">
                           {t.bannerTitle}
                         </h2>
-                        <p className="text-sm text-emerald-100 font-normal leading-relaxed">
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
                           {t.bannerSub}
                         </p>
                       </div>
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto shrink-0">
-                        <div className="flex items-center justify-center gap-2 bg-emerald-900/70 border border-emerald-500/50 px-4 py-3 rounded-xl text-xs sm:text-sm font-bold text-white shadow-sm">
-                          <span className="material-symbols-outlined text-lg text-amber-300">call</span>
+                        <div className="flex items-center justify-center gap-2 bg-slate-50 dark:bg-[#0D111A] border border-slate-200/80 dark:border-slate-800 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
+                          <Icon name="phone" className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           <span>{t.hotline}</span>
                         </div>
-                        <button 
-                          onClick={() => { setReportStep(1); setActiveTab('report'); }} 
-                          className="flex items-center justify-center gap-2 bg-white text-emerald-800 hover:bg-emerald-50 px-6 py-3 rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
+                        <button
+                          onClick={() => { setReportStep(1); setActiveTab('report'); }}
+                          className="flex items-center justify-center gap-2 bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 px-5 py-2.5 rounded-xl text-sm font-medium shadow-saas-xs transition-colors cursor-pointer"
                         >
                           <span>{t.bannerBtn}</span>
-                          <Icon name="arrow-right" className="w-4 h-4 text-emerald-800" />
+                          <Icon name="arrow-right" className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -2706,21 +2516,21 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
 
                 {/* STEP 1: PHOTO EVIDENCE INTAKE */}
                 {reportStep === 1 && (
-                  <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-10 text-center reveal-up">
-                    <div className="border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-2xl p-8 sm:p-14 transition-all flex flex-col items-center justify-center space-y-5 bg-slate-50/50 dark:bg-slate-900/30">
-                      <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                        <Icon name="camera" className="w-8 h-8" />
+                  <div className="bg-white dark:bg-[#111622] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-saas-xs p-6 sm:p-10 text-center">
+                    <div className="border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-xl p-8 sm:p-12 transition-colors flex flex-col items-center justify-center space-y-5 bg-[#FAFAFB] dark:bg-[#0D111A]">
+                      <div className="w-12 h-12 rounded-xl bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-center text-slate-700 dark:text-slate-300 shadow-saas-xs">
+                        <Icon name="camera" className="w-5 h-5" />
                       </div>
                       <div className="max-w-md">
-                        <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{t.photoUploadTitle}</h3>
-                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                        <h3 className="text-lg sm:text-xl font-semibold text-slate-900 dark:text-white tracking-tight">{t.photoUploadTitle}</h3>
+                        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">
                           {t.photoUploadSub}
                         </p>
                       </div>
                       
                       <div className="flex flex-col items-center gap-3 w-full sm:w-auto">
-                        <label className="cursor-pointer w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-all flex items-center justify-center gap-2">
-                          <Icon name="upload-cloud" className="w-4 h-4 text-white" />
+                        <label className="cursor-pointer w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 font-medium text-sm shadow-saas-xs transition-colors flex items-center justify-center gap-2">
+                          <Icon name="upload-cloud" className="w-4 h-4" />
                           <span>{isAnalyzing ? (lang === 'bn' ? 'ছবি যাচাই হচ্ছে…' : 'Checking photo…') : t.browseFilesBtn}</span>
                           <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handlePhotoUpload} disabled={isAnalyzing} className="hidden" />
                         </label>
@@ -2734,13 +2544,13 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                             setAnalysisComplete(true);
                             setReportStep(2);
                           }} 
-                          className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 underline underline-offset-4 transition-colors pt-1"
+                          className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-4 transition-colors pt-1 cursor-pointer"
                         >
                           {lang === 'bn' ? 'ছবি ছাড়া অভিযোগ করতে চাই' : 'I cannot add a photo'}
                         </button>
                       </div>
 
-                      <div className="text-xs text-slate-400 pt-2 font-mono">
+                      <div className="text-[11px] text-slate-400 pt-1 font-mono">
                         {t.photoLimitHint}
                       </div>
                     </div>
@@ -2749,7 +2559,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
 
                 {/* STEP 2: REPORT DETAILS */}
                 {reportStep === 2 && (
-                  <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-10 space-y-8 reveal-up">
+                  <div className="bg-white dark:bg-[#111622] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-saas-xs p-6 sm:p-8 space-y-8">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                       {/* EVIDENCE PREVIEW / SCANNER */}
                       <div>
@@ -2774,10 +2584,10 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                             )}
                           </div>
                         ) : (
-                          <div className="w-full h-64 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center text-xs text-slate-400 bg-slate-50 dark:bg-slate-900/40 p-6 text-center">
-                            <Icon name="image-off" className="w-8 h-8 text-slate-400 mb-2" />
+                          <div className="w-full h-64 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center text-xs text-slate-400 bg-[#FAFAFB] dark:bg-[#0D111A] p-6 text-center">
+                            <Icon name="image-off" className="w-7 h-7 text-slate-400 mb-2" />
                             <span>{lang === 'bn' ? 'ছবি সংযুক্ত করা হয়নি' : 'No photo supplied'}</span>
-                            <span className="text-[10px] text-slate-400 mt-1">{lang === 'bn' ? 'পৌর পরিদর্শনের জন্য নথিভুক্ত হবে' : 'Incident will be logged for authority inspection'}</span>
+                            <span className="text-[11px] text-slate-400 mt-1">{lang === 'bn' ? 'পৌর পরিদর্শনের জন্য নথিভুক্ত হবে' : 'Incident will be logged for authority inspection'}</span>
                           </div>
                         )}
                       </div>
@@ -3078,10 +2888,10 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
             {activeTab === 'track' && !submittedReportId && selectedReport && (
               <div className="max-w-5xl mx-auto px-4 py-8 sm:py-12 space-y-8 reveal-up">
                 {/* INCIDENT HEADER CARD */}
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
+                <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-saas-xs">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-lg font-semibold font-mono text-emerald-700 dark:text-emerald-400">
                         {selectedReport.id}
                       </span>
                       <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
@@ -3139,19 +2949,19 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                 {/* 2-COLUMN TIMELINE & EVIDENCE VERIFICATION WORKSPACE */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
                   {/* TIMELINE COLUMN */}
-                  <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 space-y-6 shadow-sm">
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-                      <h2 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-mono flex items-center gap-2">
+                  <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 space-y-6 shadow-saas-xs">
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
                         <Icon name="clock" className="w-4 h-4 text-emerald-600" />
                         {t.reportProgressTitle}
                       </h2>
                     </div>
                     
-                    <div className="relative pl-6 space-y-6 before:absolute before:left-2.5 before:top-2.5 before:bottom-2.5 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
+                    <div className="relative pl-6 space-y-5 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-slate-200 dark:before:bg-slate-800">
                       {(Array.isArray(selectedReport.timeline) ? selectedReport.timeline : []).map((item, idx) => (
                         <div key={idx} className="relative">
-                          <div className={`absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 transition-all ${
-                            item.done ? 'bg-emerald-600 border-emerald-600' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-600'
+                          <div className={`absolute -left-6 top-1 w-2.5 h-2.5 rounded-full border transition-all ${
+                            item.done ? 'bg-emerald-600 border-emerald-600' : 'bg-white dark:bg-[#111622] border-slate-300 dark:border-slate-600'
                           }`} />
                           <div className="text-xs font-bold text-slate-900 dark:text-white">{item.step}</div>
                           <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5">{item.time}</div>
@@ -3218,11 +3028,11 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                   </div>
 
                   {/* EVIDENCE & VERIFICATION COLUMN */}
-                  <div className="lg:col-span-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-7 space-y-6 shadow-sm">
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-                      <h2 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-mono flex items-center gap-2">
+                  <div className="lg:col-span-2 bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 space-y-6 shadow-saas-xs">
+                    <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <h2 className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
                         <Icon name="shield-check" className="w-4 h-4 text-emerald-600" />
-                        RESOLUTION & EVIDENCE
+                        <span>{lang === 'bn' ? 'সমাধান ও প্রমাণ' : 'Resolution & Evidence'}</span>
                       </h2>
                       {selectedReport.status === 'Resolved' || selectedReport.citizen_verification?.fixed ? (
                         <span className="text-xs text-emerald-700 dark:text-emerald-300 font-medium bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
@@ -3235,56 +3045,60 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                       ) : null}
                     </div>
 
-                    {/* RESOLUTION VERIFICATION */}
+                    {/* RESOLUTION VERIFICATION (UNIFIED KINTSUGI 2-GATE CARD) */}
                     <div>
-                      <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mb-2 font-bold uppercase tracking-wider">// {t.resAndEvidence}</div>
-                      <div className="border border-[#1E293B] rounded-2xl overflow-hidden bg-[#0A101D] shadow-2xl">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#1E293B]">
+                      <div className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2.5">{t.resAndEvidence}</div>
+                      <div className="border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-hidden bg-[#FAFAFB] dark:bg-[#0D111A]">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-slate-800">
                           {/* Gate 01: Field Officer Evidence */}
-                          <div className="p-6 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
+                          <div className="p-5 flex flex-col justify-between">
                             <div>
-                              <div className="flex items-center justify-between mb-4">
-                                <span className="font-headline text-2xl font-black uppercase text-[#38BDF8]">01</span>
-                                <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${
-                                  selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence ? 'bg-[#082820] border-[#059669]/60 text-[#10B981]' : 'bg-[#131D2D] border-[#223247] text-[#38BDF8]'
+                              <div className="flex items-center justify-between mb-3.5">
+                                <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400 bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 px-2 py-0.5 rounded-md">01</span>
+                                <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
+                                  selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/80 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-white dark:bg-[#111622] border-slate-200/80 dark:border-slate-800 text-slate-400'
                                 }`}>
                                   <Icon name="landmark" className="w-4 h-4" />
                                 </div>
                               </div>
-                              <h4 className="font-headline text-base font-bold text-white mb-1.5 tracking-tight">{t.gate01Title}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t.gate01Desc}</p>
+                              <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">{t.gate01Title}</h4>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{t.gate01Desc}</p>
                             </div>
-                            <div className="mt-6 pt-3 border-t border-[#1E293B] flex items-center justify-between font-mono text-[10px]">
-                              <span className="flex items-center gap-1.5 text-slate-400">
-                                <span className={`w-2 h-2 rounded-[2px] ${selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence ? 'bg-[#10B981]' : 'bg-[#F59E0B]'}`}></span>
+                            <div className="mt-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                              <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                                <span className={`w-1.5 h-1.5 rounded-full ${selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
                                 <span>{t.gateMunicipalLog}</span>
                               </span>
-                              <span className={`font-bold uppercase tracking-wider ${selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                              <span className={`font-medium ${selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                                 {selectedReport.officer_evidence_submitted || selectedReport.resolution_evidence ? t.gateSubmitted : t.gatePending}
                               </span>
                             </div>
                           </div>
 
                           {/* Gate 02: Citizen Verification */}
-                          <div className="p-6 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
+                          <div className="p-5 flex flex-col justify-between">
                             <div>
-                              <div className="flex items-center justify-between mb-4">
-                                <span className="font-headline text-2xl font-black uppercase text-white">02</span>
-                                <div className={`w-9 h-9 rounded-lg border flex items-center justify-center ${
-                                  selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter ? 'bg-[#082820] border-[#059669]/60 text-[#10B981]' : 'bg-[#131D2D] border-[#223247] text-[#38BDF8]'
+                              <div className="flex items-center justify-between mb-3.5">
+                                <span className="text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400 bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 px-2 py-0.5 rounded-md">02</span>
+                                <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
+                                  selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter
+                                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200/80 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-white dark:bg-[#111622] border-slate-200/80 dark:border-slate-800 text-slate-400'
                                 }`}>
                                   <Icon name="check" className="w-4 h-4" />
                                 </div>
                               </div>
-                              <h4 className="font-headline text-base font-bold text-white mb-1.5 tracking-tight">{t.gate02Title}</h4>
-                              <p className="text-xs text-slate-400 leading-relaxed">{t.gate02Desc}</p>
+                              <h4 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">{t.gate02Title}</h4>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{t.gate02Desc}</p>
                             </div>
-                            <div className="mt-6 pt-3 border-t border-[#1E293B] flex items-center justify-between font-mono text-[10px]">
-                              <span className="flex items-center gap-1.5 text-slate-400">
-                                <span className={`w-2 h-2 rounded-[2px] ${selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter ? 'bg-[#10B981]' : 'bg-[#F59E0B]'}`}></span>
+                            <div className="mt-5 pt-3 border-t border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                              <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                                <span className={`w-1.5 h-1.5 rounded-full ${selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
                                 <span>{t.gateTwoPartyAudit}</span>
                               </span>
-                              <span className={`font-bold uppercase tracking-wider ${selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                              <span className={`font-medium ${selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
                                 {selectedReport.citizen_verification?.fixed || selectedReport.resolution_approvals?.reporter ? t.gateVerified : t.gatePending}
                               </span>
                             </div>
@@ -3579,15 +3393,15 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
 
             {/* 4. PUBLIC CIVIC MAP */}
             {activeTab === 'map' && (
-              <div className="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-6 reveal-up">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-6 sm:p-8 rounded-2xl shadow-sm">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 p-6 rounded-2xl shadow-saas-xs">
                   <div>
-                    <div className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold uppercase tracking-wider">{lang === 'bn' ? 'উন্মুক্ত নাগরিক রিপোর্ট' : 'Public reports'}</div>
-                    <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white mt-1 tracking-tight">{lang === 'bn' ? 'আপনার আশেপাশের নাগরিক সমস্যা' : 'Issues near you'}</h1>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">{lang === 'bn' ? 'ম্যাপে মার্কার সিলেক্ট করে সমস্যার বিস্তারিত ও বর্তমান অগ্রগতি দেখুন।' : 'Select a marker to see the problem and its current status.'}</p>
+                    <div className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">{lang === 'bn' ? 'উন্মুক্ত নাগরিক রিপোর্ট' : 'Public Reports'}</div>
+                    <h1 className="text-2xl font-semibold text-slate-900 dark:text-white mt-1 tracking-tight">{lang === 'bn' ? 'আপনার আশেপাশের নাগরিক সমস্যা' : 'Issues near you'}</h1>
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">{lang === 'bn' ? 'ম্যাপে মার্কার সিলেক্ট করে সমস্যার বিস্তারিত ও বর্তমান অগ্রগতি দেখুন।' : 'Select a marker to inspect the report and its live resolution status.'}</p>
                   </div>
                   
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {[
                       { id: 'All', label: lang === 'bn' ? 'সকল রিপোর্ট' : 'All' },
                       { id: 'Roads', label: lang === 'bn' ? 'রাস্তা ও ম্যানহোল' : 'Roads' },
@@ -3600,14 +3414,14 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                         <button 
                           onClick={() => setMapFilter(f)} 
                           key={f} 
-                          className={`px-4 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer ${
+                          className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors flex items-center gap-2 cursor-pointer ${
                             mapFilter === f 
-                              ? 'bg-emerald-600 text-white shadow-sm' 
-                              : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                              ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-saas-xs' 
+                              : 'bg-white dark:bg-[#0D111A] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-800'
                           }`}
                         >
                           <span>{fItem.label}</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mapFilter === f ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}>
+                          <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums font-semibold ${mapFilter === f ? 'bg-white/20 text-white dark:bg-slate-900/15 dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`}>
                             {count}
                           </span>
                         </button>
@@ -3616,7 +3430,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
+                <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-saas-xs space-y-4">
                   {reportsError && (
                     <ErrorBanner
                       title={lang === 'bn' ? 'লাইভ রিপোর্ট লোড করা যায়নি' : 'Unable to sync live reports'}
@@ -3629,21 +3443,21 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                     onSelect={report => { setSelectedReport(report); setActiveTab('track'); }}
                     useClusters={reportsTruncated}
                   />
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2 text-xs">
-                    <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 p-3 rounded-xl flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981]" /> 
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 text-xs">
+                    <div className="bg-[#FAFAFB] dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800 p-2.5 rounded-lg flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500" />
                       <span className="font-medium">{lang === 'bn' ? 'নাগরিক কর্তৃক যাচাইকৃত' : 'Verified by Citizen'}</span>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 p-3 rounded-xl flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
-                      <span className="w-2.5 h-2.5 rounded-full bg-sky-500 shadow-[0_0_6px_#0EA5E9]" /> 
+                    <div className="bg-[#FAFAFB] dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800 p-2.5 rounded-lg flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                      <span className="w-2 h-2 rounded-full bg-sky-500" />
                       <span className="font-medium">{lang === 'bn' ? 'চলমান কাজ' : 'In Progress'}</span>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 p-3 rounded-xl flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> 
+                    <div className="bg-[#FAFAFB] dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800 p-2.5 rounded-lg flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                      <span className="w-2 h-2 rounded-full bg-amber-500" />
                       <span className="font-medium">{lang === 'bn' ? 'ফিল্ড টিমে ন্যস্ত' : 'Assigned to Crew'}</span>
                     </div>
-                    <div className="bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/60 p-3 rounded-xl flex items-center gap-2.5 text-slate-600 dark:text-slate-300">
-                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_6px_#F43F5E]" /> 
+                    <div className="bg-[#FAFAFB] dark:bg-[#0D111A] border border-slate-200/70 dark:border-slate-800 p-2.5 rounded-lg flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                      <span className="w-2 h-2 rounded-full bg-rose-500" />
                       <span className="font-medium">{lang === 'bn' ? 'জরুরি / বিপজ্জনক' : 'Critical / Urgent'}</span>
                     </div>
                   </div>
@@ -3707,80 +3521,37 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
                       </button>
                     </div>
 
-                    {/* Youth 3-Step Escrow Workflow Box (Contiguous Cadastre Box Grid matching reference design) */}
-                    <div className="bg-[#0A101D] border border-[#1E293B] rounded-2xl overflow-hidden shadow-2xl mb-8">
-                      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#1E293B]">
-                        {/* Step 01 */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl text-[#38BDF8] font-black select-none leading-none">
-                                01
-                              </span>
-                              <div className="w-9 h-9 rounded-lg bg-[#0F172A] border border-[#334155] flex items-center justify-center text-[#38BDF8]">
-                                <Icon name="file-text" className="w-4 h-4" />
+                    {/* Youth 3-Step Escrow Workflow Box (Unified Kintsugi Light/Dark Strip) */}
+                    <div className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-saas-xs mb-8">
+                      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 dark:divide-slate-800">
+                        {[
+                          { num: '01', icon: 'file-text', title: t.youthStep1Title, desc: t.youthStep1Desc, meta: t.youthStep1Meta },
+                          { num: '02', icon: 'shield', title: t.youthStep2Title, desc: t.youthStep2Desc, meta: t.youthStep2Meta },
+                          { num: '03', icon: 'check-circle', title: t.youthStep3Title, desc: t.youthStep3Desc, meta: t.youthStep3Meta },
+                        ].map((step) => (
+                          <div key={step.num} className="p-6 flex flex-col justify-between">
+                            <div>
+                              <div className="flex items-center justify-between mb-4">
+                                <span className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 px-2 py-0.5 rounded-md">
+                                  {step.num}
+                                </span>
+                                <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center text-slate-600 dark:text-slate-300">
+                                  <Icon name={step.icon} className="w-4 h-4" />
+                                </div>
                               </div>
+                              <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1.5">
+                                {step.title}
+                              </h3>
+                              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                {step.desc}
+                              </p>
                             </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.youthStep1Title}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.youthStep1Desc}
-                            </p>
-                          </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-slate-400">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#38BDF8]"></span>
-                            <span>{t.youthStep1Meta}</span>
-                          </div>
-                        </div>
-
-                        {/* Step 02 */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl text-[#F59E0B] font-black select-none leading-none">
-                                02
-                              </span>
-                              <div className="w-9 h-9 rounded-lg bg-[#0F172A] border border-[#334155] flex items-center justify-center text-[#F59E0B]">
-                                <Icon name="shield" className="w-4 h-4" />
-                              </div>
+                            <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              <span>{step.meta}</span>
                             </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.youthStep2Title}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.youthStep2Desc}
-                            </p>
                           </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-slate-400">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#F59E0B]"></span>
-                            <span>{t.youthStep2Meta}</span>
-                          </div>
-                        </div>
-
-                        {/* Step 03 */}
-                        <div className="p-6 sm:p-8 flex flex-col justify-between hover:bg-white/[0.02] transition-colors">
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <span className="font-headline text-3xl sm:text-4xl text-[#10B981] font-black select-none leading-none">
-                                03
-                              </span>
-                              <div className="w-9 h-9 rounded-lg bg-[#0F172A] border border-[#334155] flex items-center justify-center text-[#10B981]">
-                                <Icon name="check-circle" className="w-4 h-4" />
-                              </div>
-                            </div>
-                            <h3 className="font-headline text-lg font-bold text-white mb-2 tracking-tight">
-                              {t.youthStep3Title}
-                            </h3>
-                            <p className="text-xs text-slate-400 leading-relaxed font-normal">
-                              {t.youthStep3Desc}
-                            </p>
-                          </div>
-                          <div className="mt-6 pt-4 border-t border-[#1E293B] flex items-center gap-2 font-mono text-[10px] tracking-widest uppercase text-slate-400">
-                            <span className="w-2 h-2 rounded-[2px] bg-[#10B981]"></span>
-                            <span>{t.youthStep3Meta}</span>
-                          </div>
-                        </div>
+                        ))}
                       </div>
                     </div>
 
@@ -4113,32 +3884,22 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>'"]/g, char => ({
           </main>
 
           {/* FOOTER */}
-          <footer className="w-full bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-8 mb-16 lg:mb-0 transition-colors">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-5 h-5 rounded-md bg-emerald-600 flex items-center justify-center text-white">
-                    <Icon name="check" className="w-3 h-3 stroke-[3]" />
+          <footer className="w-full bg-white dark:bg-[#090C12] border-t border-slate-200/80 dark:border-slate-800/80 py-6 mb-16 lg:mb-0 transition-colors">
+            <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex items-center gap-2">
+                  <div className="w-5 h-5 rounded-md bg-slate-900 dark:bg-white flex items-center justify-center">
+                    <Icon name="check" className="w-3 h-3 text-emerald-400 dark:text-emerald-600 stroke-[3]" />
                   </div>
-                  <span className="font-bold text-slate-900 dark:text-white uppercase">UrbanFix Civic Ledger</span>
-                  <span className="text-slate-400">v4.8.2-CIV</span>
+                  <span className="font-semibold text-slate-900 dark:text-white">UrbanFix BD</span>
                 </div>
-                <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_#10B981]"></span>
-                  <span className="uppercase text-slate-600 dark:text-slate-300">Telemetry: Nominal</span>
-                </div>
-                <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-                  <span className="uppercase text-slate-600 dark:text-slate-300">Dispatch Queue: Normal</span>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
-                <button onClick={() => setActiveTab('docs')} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors font-bold">Documentation & API</button>
-                <button onClick={() => setActiveTab('community')} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Community cleanup</button>
-                <button onClick={() => setActiveTab('contractor')} className="text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">Contractor portal</button>
+                <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">·</span>
                 <span className="text-slate-400">© 2026 Civil Works Authority</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-5 text-xs font-medium">
+                <button onClick={() => setActiveTab('docs')} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer">Documentation & API</button>
+                <button onClick={() => setActiveTab('community')} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer">Community cleanup</button>
+                <button onClick={() => setActiveTab('contractor')} className="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer">Contractor portal</button>
               </div>
             </div>
           </footer>

@@ -43,16 +43,16 @@ export default function ReportManagementTable({
   return (
     <section
       aria-label="Report Management"
-      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs overflow-hidden"
+      className="bg-white dark:bg-[#111622] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-saas-xs overflow-hidden"
     >
       {/* HEADER & FILTER TOOLBAR */}
-      <div className="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 space-y-4">
+      <div className="p-5 border-b border-slate-100 dark:border-slate-800/90 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white tracking-tight">
               {lang === 'bn' ? 'অভিযোগ ব্যবস্থাপনা' : 'Report Management'}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
               {lang === 'bn'
                 ? `মোট ${totalCount}টির মধ্যে ${reports.length}টি অভিযোগ প্রদর্শিত হচ্ছে`
                 : `Showing ${reports.length} of ${totalCount} assigned reports`}
@@ -62,15 +62,15 @@ export default function ReportManagementTable({
             <button
               type="button"
               onClick={onResetFilters}
-              className="self-start sm:self-auto text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+              className="self-start sm:self-auto text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white underline underline-offset-4 cursor-pointer"
             >
               {lang === 'bn' ? 'ফিল্টার রিসেট করুন' : 'Reset filters'}
             </button>
           )}
         </div>
 
-        {/* Status Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        {/* Kintsugi Segmented Status Filter Bar */}
+        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 scrollbar-none">
           {statusTabs.map((tab) => {
             const active = filters.state === tab.id;
             return (
@@ -78,10 +78,10 @@ export default function ReportManagementTable({
                 key={tab.id}
                 type="button"
                 onClick={() => onFilterChange({ ...filters, state: tab.id })}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-saas-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -93,14 +93,14 @@ export default function ReportManagementTable({
         {/* Search & Secondary Selects */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div className="relative lg:col-span-2">
-            <Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Icon name="search" className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               aria-label="Search reports"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder={lang === 'bn' ? 'আইডি, এলাকা বা ধরন খুঁজুন…' : 'Search by ID, location, or category…'}
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+              placeholder={lang === 'bn' ? 'আইডি, এলাকা বা ধরন খুঁজুন…' : 'Search reports by ID, title, or location…'}
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#0D111A] text-slate-900 dark:text-white placeholder-slate-400 shadow-saas-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500"
             />
           </div>
 
@@ -108,7 +108,7 @@ export default function ReportManagementTable({
             aria-label="Filter by category"
             value={filters.category}
             onChange={(e) => onFilterChange({ ...filters, category: e.target.value })}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+            className="px-3 py-2 text-xs rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#0D111A] text-slate-700 dark:text-slate-200 shadow-saas-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500"
           >
             <option value="all">{lang === 'bn' ? 'সকল ক্যাটাগরি' : 'All categories'}</option>
             {categories.map((cat) => (
@@ -122,7 +122,7 @@ export default function ReportManagementTable({
             aria-label="Filter by severity"
             value={filters.severity}
             onChange={(e) => onFilterChange({ ...filters, severity: e.target.value })}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+            className="px-3 py-2 text-xs rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#0D111A] text-slate-700 dark:text-slate-200 shadow-saas-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500"
           >
             <option value="all">{lang === 'bn' ? 'সকল তীব্রতা' : 'All severities'}</option>
             {['Critical', 'High', 'Medium', 'Low'].map((level) => (
@@ -136,18 +136,18 @@ export default function ReportManagementTable({
             aria-label="Sort reports"
             value={filters.sort}
             onChange={(e) => onFilterChange({ ...filters, sort: e.target.value })}
-            className="px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+            className="px-3 py-2 text-xs rounded-lg border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-[#0D111A] text-slate-700 dark:text-slate-200 shadow-saas-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/15 focus:border-emerald-500"
           >
-            <option value="priority">{lang === 'bn' ? 'সর্বোচ্চ অগ্রাধিকার' : 'Sort: Highest Priority'}</option>
-            <option value="newest">{lang === 'bn' ? 'নতুন আগে' : 'Sort: Newest First'}</option>
-            <option value="oldest">{lang === 'bn' ? 'পুরোনো আগে' : 'Sort: Oldest First'}</option>
+            <option value="priority">{lang === 'bn' ? 'সর্বোচ্চ অগ্রাধিকার' : 'Sort: Priority'}</option>
+            <option value="newest">{lang === 'bn' ? 'নতুন আগে' : 'Sort: Newest'}</option>
+            <option value="oldest">{lang === 'bn' ? 'পুরোনো আগে' : 'Sort: Oldest'}</option>
           </select>
         </div>
       </div>
 
       {/* ERROR BANNER */}
       {error && (
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800">
           <ErrorBanner
             title={lang === 'bn' ? 'অভিযোগ লোড করা যায়নি' : 'Failed to load reports'}
             message={error}
@@ -173,7 +173,7 @@ export default function ReportManagementTable({
               <button
                 type="button"
                 onClick={onResetFilters}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium transition-colors cursor-pointer"
               >
                 {lang === 'bn' ? 'সকল ফিল্টার রিসেট করুন' : 'Reset all filters'}
               </button>
@@ -184,12 +184,12 @@ export default function ReportManagementTable({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse block md:table">
             <thead className="hidden md:table-header-group">
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                <th className="py-3 px-4">{lang === 'bn' ? 'রিপোর্ট আইডি' : 'Report ID'}</th>
-                <th className="py-3 px-4">{lang === 'bn' ? 'ধরন ও বিবরণ' : 'Category'}</th>
-                <th className="py-3 px-4">{lang === 'bn' ? 'অবস্থান' : 'Location'}</th>
+              <tr className="border-b border-slate-200/80 dark:border-slate-800 bg-[#F9FAFB] dark:bg-[#0D111A]/80 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <th className="py-3 px-4">{lang === 'bn' ? 'রিপোর্ট ও আইডি' : 'Report'}</th>
+                <th className="py-3 px-4">{lang === 'bn' ? 'ক্যাটাগরি' : 'Category'}</th>
+                <th className="py-3 px-4">{lang === 'bn' ? 'তৈরির তারিখ' : 'Date Created'}</th>
+                <th className="py-3 px-4">{lang === 'bn' ? 'সর্বশেষ আপডেট' : 'Last Modified'}</th>
                 <th className="py-3 px-4">{lang === 'bn' ? 'তীব্রতা' : 'Severity'}</th>
-                <th className="py-3 px-4">{lang === 'bn' ? 'তারিখ' : 'Submitted'}</th>
                 <th className="py-3 px-4">{lang === 'bn' ? 'স্ট্যাটাস' : 'Status'}</th>
                 <th className="py-3 px-4 text-right">{lang === 'bn' ? 'পদক্ষেপ' : 'Actions'}</th>
               </tr>
@@ -203,60 +203,69 @@ export default function ReportManagementTable({
                   (item.needs_review && item.review_type === 'routing_uncertain') ||
                   item.status === 'Needs Review';
                 const isSelected = selectedReportId === item.id;
+                const createdVal = item.submittedAt || item.created_at || item.reportedAt;
+                const modifiedVal = item.updatedAt || item.updated_at || createdVal;
 
                 return (
                   <tr
                     key={item.id}
                     className={`block md:table-row p-4 md:p-0 space-y-2.5 md:space-y-0 transition-colors ${
                       isSelected
-                        ? 'bg-emerald-50/50 dark:bg-emerald-950/20'
-                        : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                        ? 'bg-emerald-50/40 dark:bg-emerald-950/20'
+                        : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/30'
                     }`}
                   >
-                    <td className="flex md:table-cell items-center justify-between md:py-3.5 md:px-4 align-middle whitespace-nowrap">
+                    <td className="block md:table-cell md:py-3.5 md:px-4 align-middle md:max-w-[270px]">
+                      <div className="flex items-center justify-between md:justify-start gap-2">
+                        <button
+                          type="button"
+                          onClick={() => onOpenReport(item)}
+                          className="font-mono text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer shrink-0"
+                        >
+                          {item.id}
+                        </button>
+                        <span className="md:hidden text-[11px] text-slate-400 tabular-nums">
+                          {formatDate(createdVal, lang, false)}
+                        </span>
+                      </div>
                       <button
                         type="button"
                         onClick={() => onOpenReport(item)}
-                        className="font-mono font-bold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                        className="block text-left font-medium text-slate-900 dark:text-white hover:text-emerald-700 dark:hover:text-emerald-400 truncate max-w-full mt-0.5 cursor-pointer"
                       >
-                        {item.id}
-                      </button>
-                      <span className="md:hidden text-[11px] font-mono text-slate-400">
-                        {formatDate(item.submittedAt || item.created_at || item.reportedAt, lang, false)}
-                      </span>
-                    </td>
-                    <td className="block md:table-cell md:py-3.5 md:px-4 align-middle md:max-w-[240px]">
-                      <div className="font-semibold text-slate-900 dark:text-white truncate">
-                        {item.category || 'Civic Issue'}
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
                         {item.title || item.description}
-                      </div>
-                    </td>
-                    <td className="block md:table-cell md:py-3.5 md:px-4 align-middle md:max-w-[190px]">
-                      <div className="text-slate-700 dark:text-slate-300 truncate flex items-center gap-1">
-                        <Icon name="map-pin" className="w-3.5 h-3.5 text-emerald-600 shrink-0 md:hidden" />
+                      </button>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1">
+                        <Icon name="map-pin" className="w-3 h-3 text-slate-400 shrink-0" />
                         <span className="truncate">{formatLocation(item.location)}</span>
                       </div>
+                    </td>
+                    <td className="block md:table-cell md:py-3.5 md:px-4 align-middle whitespace-nowrap">
+                      <span className="text-slate-700 dark:text-slate-200 font-medium">
+                        {item.category || 'Civic Issue'}
+                      </span>
                       {item.assigned_authority?.short_code && (
-                        <div className="text-[10px] font-mono text-slate-400 mt-0.5 truncate">
+                        <div className="text-[10px] font-mono text-slate-400 mt-0.5">
                           {item.assigned_authority.short_code}
                         </div>
                       )}
                     </td>
+                    <td className="hidden md:table-cell py-3.5 px-4 align-middle whitespace-nowrap text-slate-500 dark:text-slate-400 tabular-nums text-[11px]">
+                      {formatDate(createdVal, lang, false)}
+                    </td>
+                    <td className="hidden md:table-cell py-3.5 px-4 align-middle whitespace-nowrap text-slate-500 dark:text-slate-400 tabular-nums text-[11px]">
+                      {formatDate(modifiedVal, lang, false)}
+                    </td>
                     <td className="inline-block md:table-cell mr-2 md:mr-0 md:py-3.5 md:px-4 align-middle whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-semibold ${sevInfo.badgeClass}`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-medium ${sevInfo.badgeClass}`}
                       >
                         {sevInfo.label}
                       </span>
                     </td>
-                    <td className="hidden md:table-cell py-3.5 px-4 align-middle whitespace-nowrap text-slate-500 dark:text-slate-400 font-mono text-[11px]">
-                      {formatDate(item.submittedAt || item.created_at || item.reportedAt, lang, false)}
-                    </td>
                     <td className="inline-block md:table-cell md:py-3.5 md:px-4 align-middle whitespace-nowrap">
                       <span
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold ${statusInfo.badgeClass}`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${statusInfo.badgeClass}`}
                       >
                         <span className={`w-1.5 h-1.5 rounded-full ${statusInfo.dotClass}`} />
                         <span>{statusInfo.label}</span>
@@ -268,7 +277,7 @@ export default function ReportManagementTable({
                           <button
                             type="button"
                             onClick={() => onReviewReport?.(item)}
-                            className="flex-1 md:flex-none px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-semibold text-xs transition-colors cursor-pointer"
+                            className="flex-1 md:flex-none px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/70 hover:bg-amber-100 text-amber-800 dark:text-amber-300 font-medium text-xs transition-colors cursor-pointer"
                           >
                             {lang === 'bn' ? 'পর্যালোচনা' : 'Review AI'}
                           </button>
@@ -277,7 +286,7 @@ export default function ReportManagementTable({
                           <button
                             type="button"
                             onClick={() => onQuickStatusAdvance?.(item, nextStep)}
-                            className="flex-1 md:flex-none px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                            className="flex-1 md:flex-none px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition-colors cursor-pointer shadow-saas-xs"
                           >
                             {nextStep === 'Acknowledged'
                               ? lang === 'bn' ? 'গ্রহণ করুন' : 'Acknowledge'
@@ -290,9 +299,10 @@ export default function ReportManagementTable({
                           type="button"
                           data-testid={`open-report-${item.id}`}
                           onClick={() => onOpenReport(item)}
-                          className="flex-1 md:flex-none px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors cursor-pointer"
+                          className="flex-1 md:flex-none px-2.5 py-1.5 rounded-lg border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-[#111622] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-medium text-xs transition-colors cursor-pointer shadow-saas-xs inline-flex items-center justify-center gap-1"
                         >
-                          {lang === 'bn' ? 'বিস্তারিত' : 'Manage'}
+                          <span>{lang === 'bn' ? 'বিস্তারিত' : 'Manage'}</span>
+                          <Icon name="chevron-right" className="w-3.5 h-3.5 text-slate-400" />
                         </button>
                       </div>
                     </td>
