@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="redGrad8" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#991B1B"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <filter id="sh8" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#DC2626" />
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <rect x="30" y="20" width="940" height="65" rx="8" fill="url(#redGrad8)" filter="url(#sh8)"/>
+  <text x="50" y="50" fill="#FFFFFF" font-size="20" font-weight="700">দ্বি-পক্ষীয় প্রমাণক যাচাইকরণ কার্যপদ্ধতি (Evidence Verification Workflow)</text>
+  <text x="50" y="70" fill="#FEE2E2" font-size="12.5">সমাধান প্রমাণ আপলোড, ইন্টারেক্টিভ বিফোর/আফটার স্লাইডার, নাগরিক সন্তুষ্টি এবং অ্যাডমিন অডিট সিল</text>
+
+  <!-- Flow Steps -->
+  <g transform="translate(40, 110)">
+    <!-- Stage 1 -->
+    <rect width="210" height="230" rx="8" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.5" filter="url(#sh8)"/>
+    <rect width="210" height="30" rx="8" fill="#DC2626"/>
+    <text x="105" y="21" fill="#FFFFFF" font-size="12.5" font-weight="bold" text-anchor="middle">১. কর্মকর্তার সমাধান প্রমাণক</text>
+    <text x="15" y="55" fill="#991B1B" font-size="11.5" font-weight="bold">EvidenceManagementView</text>
+    <text x="15" y="78" fill="#4B5563" font-size="11">• কাজের পর (After) ছবি তোলা</text>
+    <text x="15" y="98" fill="#4B5563" font-size="11">• কাজের বিস্তারিত নোট সংযোজন</text>
+    <text x="15" y="118" fill="#4B5563" font-size="11">• টাইমস্ট্যাম্প ও অফিসার আইডি</text>
+    <text x="15" y="138" fill="#4B5563" font-size="11">• ক্লাউডিনারিতে নিরাপদ আপলোড</text>
+    <text x="15" y="160" fill="#DC2626" font-size="11" font-weight="bold">স্ট্যাটাস আপডেট:</text>
+    <text x="15" y="180" fill="#B91C1C" font-size="10.5">"Evidence Uploaded"</text>
+    <text x="15" y="200" fill="#4B5563" font-size="10">প্রমাণ ছাড়া ফাইল ক্লোজ অসম্ভব</text>
+  </g>
+
+  <line x1="250" y1="225" x2="280" y2="225" stroke="#DC2626" stroke-width="2.5" marker-end="url(#arr8)"/>
+
+  <!-- Stage 2: Interactive Compare -->
+  <g transform="translate(280, 110)">
+    <rect width="210" height="230" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh8)"/>
+    <rect width="210" height="30" rx="8" fill="#1E3A8A"/>
+    <text x="105" y="21" fill="#FFFFFF" font-size="12.5" font-weight="bold" text-anchor="middle">২. ইন্টারেক্টিভ তুলনা</text>
+    <text x="15" y="55" fill="#1E3A8A" font-size="11.5" font-weight="bold">InteractiveBeforeAfter</text>
+    <text x="15" y="78" fill="#4B5563" font-size="11">• স্লাইডার ড্র্যাগ করে স্বচক্ষে যাচাই</text>
+    <text x="15" y="98" fill="#4B5563" font-size="11">• বামে: নাগরিকের আগের ছবি</text>
+    <text x="15" y="118" fill="#4B5563" font-size="11">• ডানে: কর্মকর্তার কাজের ছবি</text>
+    <text x="15" y="138" fill="#4B5563" font-size="11">• ফটো এঙ্গেল ও লোকেশন চেক</text>
+    <text x="15" y="160" fill="#0F766E" font-size="11" font-weight="bold">স্বচ্ছতার নিশ্চয়তা:</text>
+    <text x="15" y="180" fill="#047857" font-size="10.5">কাগজে-কলমে ভুয়ো সমাপ্তি রোধ</text>
+    <text x="15" y="200" fill="#047857" font-size="10.5">জনগণ সরাসরি দেখতে পায়</text>
+  </g>
+
+  <line x1="490" y1="225" x2="520" y2="225" stroke="#DC2626" stroke-width="2.5" marker-end="url(#arr8)"/>
+
+  <!-- Stage 3: Citizen Verification / Dispute -->
+  <g transform="translate(520, 110)">
+    <rect width="210" height="230" rx="8" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" filter="url(#sh8)"/>
+    <rect width="210" height="30" rx="8" fill="#2563EB"/>
+    <text x="105" y="21" fill="#FFFFFF" font-size="12.5" font-weight="bold" text-anchor="middle">৩. নাগরিক প্রতিক্রিয়া</text>
+    <text x="15" y="55" fill="#1E3A8A" font-size="11.5" font-weight="bold">Citizen Feedback</text>
+    <text x="15" y="78" fill="#4B5563" font-size="11">• নাগরিককে ট্র্যাকিং লিঙ্ক প্রেরণ</text>
+    <text x="15" y="98" fill="#4B5563" font-size="11">• বিকল্প ১: "সন্তুষ্ট" (Verified)</text>
+    <text x="15" y="118" fill="#4B5563" font-size="11">• বিকল্প ২: "অসন্তুষ্ট" (Dispute)</text>
+    <text x="15" y="145" fill="#DC2626" font-size="11" font-weight="bold">বিরোধ দেখা দিলে:</text>
+    <text x="15" y="165" fill="#B91C1C" font-size="10.5">• স্ট্যাটাস: Reopened</text>
+    <text x="15" y="182" fill="#B91C1C" font-size="10.5">• ফিল্ডে পুনরায় কাজ প্রেরণ</text>
+    <text x="15" y="200" fill="#B91C1C" font-size="10.5">• জবাবদিহিতা প্রশ্নবিদ্ধ</text>
+  </g>
+
+  <line x1="730" y1="225" x2="760" y2="225" stroke="#DC2626" stroke-width="2.5" marker-end="url(#arr8)"/>
+
+  <!-- Stage 4: Admin Verification & Final Closure -->
+  <g transform="translate(760, 110)">
+    <rect width="200" height="230" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="1.5" filter="url(#sh8)"/>
+    <rect width="200" height="30" rx="8" fill="#059669"/>
+    <text x="100" y="21" fill="#FFFFFF" font-size="12.5" font-weight="bold" text-anchor="middle">৪. অ্যাডমিন অডিট সিল</text>
+    <text x="15" y="55" fill="#065F46" font-size="11.5" font-weight="bold">AdminVerificationView</text>
+    <text x="15" y="78" fill="#4B5563" font-size="11">• সুপার-অ্যাডমিন চূড়ান্ত অনুমোদন</text>
+    <text x="15" y="98" fill="#4B5563" font-size="11">• admin_verify_evidence API</text>
+    <text x="15" y="118" fill="#4B5563" font-size="11">• SHA-256 অডিট ইভেন্ট শৃঙ্খল</text>
+    <text x="15" y="145" fill="#059669" font-size="11" font-weight="bold">চূড়ান্ত সমাপ্তি:</text>
+    <text x="15" y="165" fill="#047857" font-size="10.5">• স্ট্যাটাস: "Resolved"</text>
+    <text x="15" y="182" fill="#047857" font-size="10.5">• পাবলিক রসিদ জেনারেট</text>
+    <text x="15" y="200" fill="#047857" font-size="10.5">• হিসাব ক্লোজ ও সমাপ্তি</text>
+  </g>
+
+  <!-- Integrity Features -->
+  <g transform="translate(40, 360)">
+    <rect width="920" height="210" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh8)"/>
+    <text x="25" y="30" fill="#14213D" font-size="14.5" font-weight="bold">প্রচলিত ব্যবস্থার দুর্নীতির বিপরীতে আরবান ফিক্স বিডির ৩টি অলঙ্ঘনীয় নিরাপত্তা নীতি</text>
+
+    <g transform="translate(25, 50)">
+      <rect width="270" height="140" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="15" y="25" fill="#DC2626" font-size="12.5" font-weight="bold">১. একতরফা সমাপ্তি অসম্ভব</text>
+      <text x="15" y="50" fill="#4B5563" font-size="11">কর্মকর্তা নিজে একা কোনো অভিযোগকে "Resolved" মার্ক করতে পারেন না। লাইফসাইকেল মেশিন (lifecycle.py) প্রমাণহীন ক্লোজার সরাসরি রিজেক্ট করে।</text>
+    </g>
+
+    <g transform="translate(325, 50)">
+      <rect width="270" height="140" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="15" y="25" fill="#2563EB" font-size="12.5" font-weight="bold">২. ছবির মেটাডাটা ও প্রমাণক অডিট</text>
+      <text x="15" y="50" fill="#4B5563" font-size="11">সমাধানের ছবিতে অবশ্যই নতুন তারিখ ও জিপিএস সামঞ্জস্য থাকতে হয়। ইন্টারনেট থেকে নকল ছবি ডাউনলোড করে আপলোড দিলে অ্যাডমিন কিউতে বাতিল হয়।</text>
+    </g>
+
+    <g transform="translate(625, 50)">
+      <rect width="270" height="140" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="15" y="25" fill="#0F766E" font-size="12.5" font-weight="bold">৩. ক্রিপ্টোগ্রাফিক রসিদ</text>
+      <text x="15" y="50" fill="#4B5563" font-size="11">সমাধান নিশ্চিত হওয়ার পর সিস্টেম একটি অপরিবর্তনযোগ্য রসিদ (Accountability Receipt) ইস্যু করে যা পরে আর কোনো পক্ষ মুছে ফেলতে পারে না।</text>
+    </g>
+  </g>
+</svg>

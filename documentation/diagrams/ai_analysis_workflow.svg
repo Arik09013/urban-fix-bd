@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4C1D95"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+    <filter id="sh3" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#7C3AED" />
+    </marker>
+  </defs>
+
+  <!-- Header -->
+  <rect x="30" y="20" width="940" height="65" rx="8" fill="url(#purpleGrad)" filter="url(#sh3)"/>
+  <text x="50" y="50" fill="#FFFFFF" font-size="20" font-weight="700">AI ইমেজ বিশ্লেষণ ও ট্রায়াজ কার্যপদ্ধতি (AI Analysis Workflow)</text>
+  <text x="50" y="70" fill="#DDD6FE" font-size="12.5">ছবি প্রসেসিং, জেমিনাই এপিআই কল, প্রম্পট পরিচালনা, Pydantic ভ্যালিডেশন ও ডিটারমিনিস্টিক ফলব্যাক</text>
+
+  <!-- Pipeline Steps -->
+  <!-- Step 1: Input -->
+  <g transform="translate(40, 110)">
+    <rect width="165" height="240" rx="8" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.5" filter="url(#sh3)"/>
+    <rect width="165" height="32" rx="8" fill="#7C3AED"/>
+    <text x="82" y="22" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">১. ইনপুট ও প্রি-প্রসেসিং</text>
+    <text x="12" y="55" fill="#14213D" font-size="12" font-weight="bold">_optimize_image_for_ai</text>
+    <text x="12" y="75" fill="#4B5563" font-size="11">• সাইজ সর্বোচ্চ ১৬০০ পিক্সেল</text>
+    <text x="12" y="93" fill="#4B5563" font-size="11">• আসপেক্ট রেশিও অক্ষুণ্ণ</text>
+    <text x="12" y="111" fill="#4B5563" font-size="11">• EXIF মেটাডাটা স্ট্রিপ</text>
+    <text x="12" y="129" fill="#4B5563" font-size="11">• অটো-ওরিয়েন্টেশন কারেক্ট</text>
+    <text x="12" y="147" fill="#4B5563" font-size="11">• কোয়ালিটি: ৮৫% JPEG</text>
+    <text x="12" y="165" fill="#4B5563" font-size="11">• অরিজিনাল ফাইল অক্ষত</text>
+    <text x="12" y="185" fill="#7C3AED" font-size="11" font-weight="bold">আউটপুট: Base64 বাইট</text>
+    <text x="12" y="205" fill="#6B7280" font-size="10">মেমোরি সেভ ও দ্রুত ট্রান্সফার</text>
+    <text x="12" y="222" fill="#6B7280" font-size="10">ল্যাটেন্সি হ্রাস</text>
+  </g>
+
+  <line x1="205" y1="230" x2="235" y2="230" stroke="#7C3AED" stroke-width="2.5" marker-end="url(#arr3)"/>
+
+  <!-- Step 2: Prompt Construction -->
+  <g transform="translate(235, 110)">
+    <rect width="220" height="240" rx="8" fill="#FFFFFF" stroke="#8E75B2" stroke-width="1.5" filter="url(#sh3)"/>
+    <rect width="220" height="32" rx="8" fill="#6D28D9"/>
+    <text x="110" y="22" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">২. প্রম্পট ইঞ্জিনিয়ারিং</text>
+    <text x="12" y="55" fill="#14213D" font-size="12" font-weight="bold">সিস্টেম প্রম্পট ও নির্দেশিকা</text>
+    <text x="12" y="74" fill="#4B5563" font-size="11">• পৌর ট্রায়াজ নির্দেশিকা (BD Spec)</text>
+    <text x="12" y="92" fill="#4B5563" font-size="11">• ছবিকে প্রধান প্রমাণক গণ্য করা</text>
+    <text x="12" y="110" fill="#4B5563" font-size="11">• ৭টি সুনির্দিষ্ট ক্যাটাগরি ম্যাপিং</text>
+    <text x="12" y="128" fill="#4B5563" font-size="11">• নাগরিক বিবরণকে সহায়ক ধরা</text>
+    <text x="12" y="146" fill="#4B5563" font-size="11">• উন্মুক্ত ড্রেন/তার = Critical</text>
+    <text x="12" y="164" fill="#4B5563" font-size="11">• সেলফি/ইনডোর = Non-Civic</text>
+    <text x="12" y="184" fill="#6D28D9" font-size="11" font-weight="bold">কাঠামো: JSON স্কিমা নির্দেশ</text>
+    <text x="12" y="202" fill="#6B7280" font-size="10">response_mime_type: JSON</text>
+    <text x="12" y="220" fill="#6B7280" font-size="10">language_hint: বাংলা/ইংরেজি</text>
+  </g>
+
+  <line x1="455" y1="230" x2="485" y2="230" stroke="#7C3AED" stroke-width="2.5" marker-end="url(#arr3)"/>
+
+  <!-- Step 3: Gemini Multimodal Inference -->
+  <g transform="translate(485, 110)">
+    <rect width="240" height="240" rx="8" fill="#FAF5FF" stroke="#A855F7" stroke-width="1.5" filter="url(#sh3)"/>
+    <rect width="240" height="32" rx="8" fill="#581C87"/>
+    <text x="120" y="22" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">৩. Gemini 3.5 Flash Lite</text>
+    <text x="12" y="55" fill="#14213D" font-size="12" font-weight="bold">REST API কল ও ইনফারেন্স</text>
+    <text x="12" y="74" fill="#4B5563" font-size="11">• generativelanguage.googleapis.com</text>
+    <text x="12" y="92" fill="#4B5563" font-size="11">• মডেল: gemini-3.5-flash-lite</text>
+    <text x="12" y="110" fill="#4B5563" font-size="11">• inlineData: JPEG Base64</text>
+    <text x="12" y="128" fill="#4B5563" font-size="11">• কনকারেন্ট ক্লায়েন্ট: HTTPX Async</text>
+    <text x="12" y="146" fill="#4B5563" font-size="11">• রিড টাইমআউট: ৯০ সেকেন্ড</text>
+    <text x="12" y="164" fill="#4B5563" font-size="11">• মাল্টিমোডাল ভিশন প্যাটার্ন এনকোডিং</text>
+    <text x="12" y="184" fill="#581C87" font-size="11" font-weight="bold">রেসপন্স: স্ট্রাকচার্ড পে-লোড</text>
+    <text x="12" y="202" fill="#6B7280" font-size="10">টোকেন সুরক্ষা ও সিকিউর কী</text>
+    <text x="12" y="220" fill="#6B7280" font-size="10">ব্যর্থতায় ফলব্যাক অ্যালগরিদম</text>
+  </g>
+
+  <line x1="725" y1="230" x2="755" y2="230" stroke="#7C3AED" stroke-width="2.5" marker-end="url(#arr3)"/>
+
+  <!-- Step 4: Pydantic Validation & Fallback -->
+  <g transform="translate(755, 110)">
+    <rect width="205" height="240" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh3)"/>
+    <rect width="205" height="32" rx="8" fill="#1E293B"/>
+    <text x="102" y="22" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">৪. পার্সিং ও ভ্যালিডেশন</text>
+    <text x="12" y="55" fill="#14213D" font-size="12" font-weight="bold">StructuredAnalysis মডেল</text>
+    <text x="12" y="74" fill="#4B5563" font-size="11">• category (ক্যাটাগরি)</text>
+    <text x="12" y="92" fill="#4B5563" font-size="11">• severity (Low/Med/High/Crit)</text>
+    <text x="12" y="110" fill="#4B5563" font-size="11">• confidence (0.0 to 1.0)</text>
+    <text x="12" y="128" fill="#4B5563" font-size="11">• safety_flag (True/False)</text>
+    <text x="12" y="146" fill="#4B5563" font-size="11">• is_civic_issue (নাগরিক বিষয়)</text>
+    <text x="12" y="164" fill="#4B5563" font-size="11">• summary &amp; reasoning</text>
+    <text x="12" y="184" fill="#0F766E" font-size="11" font-weight="bold">রিপোর্টে সংযোজন</text>
+    <text x="12" y="202" fill="#6B7280" font-size="10">অটো-ডিপার্টমেন্ট সিলেকশন</text>
+    <text x="12" y="220" fill="#6B7280" font-size="10">অগ্রাধিকার সূত্রে পাস</text>
+  </g>
+
+  <!-- Fallback Engine Section -->
+  <g transform="translate(40, 380)">
+    <rect width="920" height="220" rx="10" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.5" filter="url(#sh3)"/>
+    <rect width="920" height="32" rx="10" fill="#D97706"/>
+    <text x="460" y="22" fill="#FFFFFF" font-size="14" font-weight="700" text-anchor="middle">নিরাপত্তা ও নির্ভরযোগ্যতা ব্যাকআপ: ডিটারমিনিস্টিক ফলব্যাক ইঞ্জিন (_fallback_analysis)</text>
+
+    <!-- Fallback conditions -->
+    <g transform="translate(20, 50)">
+      <rect width="280" height="150" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+      <text x="15" y="24" fill="#92400E" font-size="12" font-weight="bold">কখন ফলব্যাক সক্রিয় হয়?</text>
+      <text x="15" y="48" fill="#78350F" font-size="11">• Gemini API Key কনফিগার না থাকলে</text>
+      <text x="15" y="68" fill="#78350F" font-size="11">• নেটওয়ার্ক টাইমআউট বা সংযোগ বিচ্ছিন্ন হলে</text>
+      <text x="15" y="88" fill="#78350F" font-size="11">• জেমিনাই কোটা বা রেট লিমিট শেষ হলে</text>
+      <text x="15" y="108" fill="#78350F" font-size="11">• অপ্রত্যাশিত রেসপন্স ফরম্যাট এলে</text>
+      <text x="15" y="128" fill="#059669" font-size="10.5">ফলাফল: সিস্টেম কখনো আটকে থাকে না</text>
+    </g>
+
+    <!-- Fallback logic -->
+    <g transform="translate(320, 50)">
+      <rect width="320" height="150" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+      <text x="15" y="24" fill="#92400E" font-size="12" font-weight="bold">ফলব্যাক অ্যালগরিদম কীভাবে কাজ করে?</text>
+      <text x="15" y="48" fill="#78350F" font-size="11">• টেক্সট বিবরণীতে রেজেক্স কীওয়ার্ড স্ক্যান</text>
+      <text x="15" y="68" fill="#78350F" font-size="11">• 'pothole', 'road' -> Road Infrastructure</text>
+      <text x="15" y="88" fill="#78350F" font-size="11">• 'garbage', 'trash' -> Waste Management</text>
+      <text x="15" y="108" fill="#78350F" font-size="11">• 'water', 'leak' -> Water Supply</text>
+      <text x="15" y="128" fill="#78350F" font-size="11">• 'drain', 'sewer' -> Drainage / Sewerage</text>
+    </g>
+
+    <!-- Fallback safety and output -->
+    <g transform="translate(660, 50)">
+      <rect width="240" height="150" rx="6" fill="#FFFFFF" stroke="#FDE68A"/>
+      <text x="15" y="24" fill="#92400E" font-size="12" font-weight="bold">ফলব্যাক রেসপন্স ও ফ্ল্যাগ</text>
+      <text x="15" y="48" fill="#78350F" font-size="11">• ডিফল্ট কনফিডেন্স: 0.55 - 0.70</text>
+      <text x="15" y="68" fill="#78350F" font-size="11">• visual_verification: 'unverified'</text>
+      <text x="15" y="88" fill="#78350F" font-size="11">• needs_review: True ফ্ল্যাগ সেট</text>
+      <text x="15" y="108" fill="#DC2626" font-size="11">• মানুষের ম্যানুয়াল যাচাই কিউতে জমা</text>
+      <text x="15" y="128" fill="#047857" font-size="10.5">কোনো ভুল তথ্য স্বয়ংক্রিয় পাস হয় না</text>
+    </g>
+  </g>
+</svg>

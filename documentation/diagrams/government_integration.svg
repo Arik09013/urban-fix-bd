@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="govGrad10" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <filter id="sh10" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0F766E" />
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <rect x="30" y="20" width="940" height="65" rx="8" fill="url(#govGrad10)" filter="url(#sh10)"/>
+  <text x="50" y="50" fill="#FFFFFF" font-size="20" font-weight="700">প্রস্তাবিত বাংলাদেশ সরকারি সমন্বয় আর্কিটেকচার (Government Integration)</text>
+  <text x="50" y="70" fill="#A7F3D0" font-size="12.5">ভবিষ্যৎ পরিকল্পনা: সিটি করপোরেশন, পৌরসভা, স্থানীয় সরকার বিভাগ (LGD), a2i এবং জাতীয় ইউটিলিটি এপিআই সংযোগ</text>
+
+  <!-- Central Hub: Urban Fix BD Core Gateway -->
+  <g transform="translate(320, 110)">
+    <rect width="360" height="240" rx="10" fill="#F8FAFC" stroke="#0F766E" stroke-width="2.5" filter="url(#sh10)"/>
+    <rect width="360" height="38" rx="10" fill="#0F766E"/>
+    <text x="180" y="25" fill="#FFFFFF" font-size="14.5" font-weight="bold" text-anchor="middle">Urban Fix BD: ন্যাশনাল গেটওয়ে প্ল্যাটফর্ম</text>
+
+    <text x="15" y="65" fill="#14213D" font-size="12" font-weight="bold">কেন্দ্রীয় সমন্বয় ইঞ্জিন ও ডেটা বাস:</text>
+    <text x="15" y="88" fill="#4B5563" font-size="11">• মাল্টি-টেন্যান্ট গভর্নমেন্ট রাউটিং ইঞ্জিন</text>
+    <text x="15" y="108" fill="#4B5563" font-size="11">• জাতীয় সুরক্ষা ও দ্ব্যর্থতা যাচাইকারী ফিল্টার</text>
+    <text x="15" y="128" fill="#4B5563" font-size="11">• SHA-256 পাবলিক অডিট ট্রেইল শৃঙ্খল</text>
+    <text x="15" y="148" fill="#4B5563" font-size="11">• প্রমাণক যাচাই ও দ্বি-পক্ষীয় নিষ্পত্তি হাব</text>
+    <text x="15" y="168" fill="#4B5563" font-size="11">• ডিপার্টমেন্টাল এসএলএ (SLA) মনিটরিং বাস</text>
+
+    <rect x="15" y="185" width="330" height="42" rx="4" fill="#ECFDF5" stroke="#6EE7B7"/>
+    <text x="180" y="208" fill="#065F46" font-size="11" font-weight="bold" text-anchor="middle">স্ট্যাটাস: প্রস্তাবিত ভবিষ্যৎ সম্প্রসারণ (Future Roadmap)</text>
+  </g>
+
+  <!-- Surrounding Stakeholders -->
+  <!-- 1. City Corporations & Pourashavas (Top/Left) -->
+  <g transform="translate(40, 110)">
+    <rect width="250" height="160" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="1.5" filter="url(#sh10)"/>
+    <rect width="250" height="28" rx="8" fill="#2563EB"/>
+    <text x="125" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">১. সিটি করপোরেশন ও পৌরসভা</text>
+    <text x="12" y="48" fill="#1E3A8A" font-size="11" font-weight="bold">CCC, DNCC, DSCC ও ৩২৯ পৌরসভা</text>
+    <text x="12" y="68" fill="#4B5563" font-size="10.5">• অঞ্চল ও ওয়ার্ড কাউন্সিলর ড্যাশবোর্ড</text>
+    <text x="12" y="86" fill="#4B5563" font-size="10.5">• বর্জ্য ব্যবস্থাপনা ও রাস্তা সংস্কার বিভাগ</text>
+    <text x="12" y="104" fill="#4B5563" font-size="10.5">• ড্রেনেজ ও সড়কবাতি টিম ডেসপ্যাচ</text>
+    <text x="12" y="122" fill="#4B5563" font-size="10.5">• ফিল্ড ওয়ার্কারদের মোবাইল অ্যাপ সংযোগ</text>
+    <text x="12" y="142" fill="#2563EB" font-size="10" font-weight="bold">ইন্টিগ্রেশন: REST API + Webhooks</text>
+  </g>
+
+  <!-- 2. National Utility Agencies (Bottom/Left) -->
+  <g transform="translate(40, 300)">
+    <rect width="250" height="160" rx="8" fill="#FFFFFF" stroke="#059669" stroke-width="1.5" filter="url(#sh10)"/>
+    <rect width="250" height="28" rx="8" fill="#059669"/>
+    <text x="125" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">২. জাতীয় ইউটিলিটি সংস্থাসমূহ</text>
+    <text x="12" y="48" fill="#065F46" font-size="11" font-weight="bold">CWASA, DWASA, BPDB, RHD</text>
+    <text x="12" y="68" fill="#4B5563" font-size="10.5">• পাইপলাইন লিক ও সুপেয় পানি সঙ্কট</text>
+    <text x="12" y="86" fill="#4B5563" font-size="10.5">• হাই-ভোল্টেজ ও বিদ্যুৎ সঞ্চালন লাইন</text>
+    <text x="12" y="104" fill="#4B5563" font-size="10.5">• জাতীয় মহাসড়ক ও সেতু মেরামতের কাজ</text>
+    <text x="12" y="122" fill="#4B5563" font-size="10.5">• পোর্ট কানেক্টিং করিডোর ট্রায়াজ</text>
+    <text x="12" y="142" fill="#059669" font-size="10" font-weight="bold">ইন্টিগ্রেশন: ডিপার্টমেন্টাল নোটিফিকেশন বাস</text>
+  </g>
+
+  <!-- 3. Government Auth & a2i National Portal (Top/Right) -->
+  <g transform="translate(710, 110)">
+    <rect width="250" height="160" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#sh10)"/>
+    <rect width="250" height="28" rx="8" fill="#7C3AED"/>
+    <text x="125" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">৩. জাতীয় পরিচয় ও a2i সেবা</text>
+    <text x="12" y="48" fill="#5B21B6" font-size="11" font-weight="bold">myGov, Porichoy, a2i</text>
+    <text x="12" y="68" fill="#4B5563" font-size="10.5">• NID Porichoy API দিয়ে পরিচয় যাচাই</text>
+    <text x="12" y="86" fill="#4B5563" font-size="10.5">• myGov SSO সরকারি কর্মকর্তা লগইন</text>
+    <text x="12" y="104" fill="#4B5563" font-size="10.5">• কেন্দ্রীয় জিআরএস (GRS) অভিযোগ সমন্বয়</text>
+    <text x="12" y="122" fill="#4B5563" font-size="10.5">• সুরক্ষা সেবা ও ডিজিটাল বাংলাদেশ ফ্রেমওয়ার্ক</text>
+    <text x="12" y="142" fill="#7C3AED" font-size="10" font-weight="bold">ইন্টিগ্রেশন: OAuth2 / OpenID Connect</text>
+  </g>
+
+  <!-- 4. Citizen Channels: SMS & WhatsApp (Bottom/Right) -->
+  <g transform="translate(710, 300)">
+    <rect width="250" height="160" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5" filter="url(#sh10)"/>
+    <rect width="250" height="28" rx="8" fill="#EA580C"/>
+    <text x="125" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">৪. নাগরিক নোটিফিকেশন চ্যানেল</text>
+    <text x="12" y="48" fill="#9A3412" font-size="11" font-weight="bold">BTRC SMS Gateway ও WhatsApp</text>
+    <text x="12" y="68" fill="#4B5563" font-size="10.5">• ৩৩৩ (333) জাতীয় কল সেন্টার ইন্টিগ্রেশন</text>
+    <text x="12" y="86" fill="#4B5563" font-size="10.5">• বাংলা এসএমএস দিয়ে স্ট্যাটাস আপডেট</text>
+    <text x="12" y="104" fill="#4B5563" font-size="10.5">• হোয়াটসঅ্যাপ বট দিয়ে ছবি পাঠিয়ে অভিযোগ</text>
+    <text x="12" y="122" fill="#4B5563" font-size="10.5">• রসিদের লিঙ্ক সরাসরি মোবাইলে প্রেরণ</text>
+    <text x="12" y="142" fill="#EA580C" font-size="10" font-weight="bold">ইন্টিগ্রেশন: Twilio / Infobip / BTRC SMPP</text>
+  </g>
+
+  <!-- Connecting Lines -->
+  <line x1="290" y1="190" x2="320" y2="190" stroke="#2563EB" stroke-width="2.5" marker-end="url(#arr10)"/>
+  <line x1="290" y1="380" x2="320" y2="300" stroke="#059669" stroke-width="2.5" marker-end="url(#arr10)"/>
+  <line x1="680" y1="190" x2="710" y2="190" stroke="#7C3AED" stroke-width="2.5" marker-end="url(#arr10)"/>
+  <line x1="680" y1="300" x2="710" y2="380" stroke="#EA580C" stroke-width="2.5" marker-end="url(#arr10)"/>
+
+  <!-- High-Level Governance Accountability Board (Bottom Bar) -->
+  <g transform="translate(40, 480)">
+    <rect width="920" height="135" rx="8" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5" filter="url(#sh10)"/>
+    <rect width="920" height="28" rx="8" fill="#1E40AF"/>
+    <text x="460" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">৫. স্থানীয় সরকার বিভাগ (LGD) ও জাতীয় জবাবদিহিতা ড্যাশবোর্ড (National Oversight)</text>
+    <text x="20" y="52" fill="#1E3A8A" font-size="11">• <tspan font-weight="bold">মন্ত্রণালয় নজরদারি:</tspan> স্থানীয় সরকার, পল্লী উন্নয়ন ও সমবায় মন্ত্রণালয় (LGRD) সরাসরি দেশব্যাপী সমস্যা সমাধানের গতি ও কর্মদক্ষতা দেখতে পারবে।</text>
+    <text x="20" y="72" fill="#1E3A8A" font-size="11">• <tspan font-weight="bold">বাজেট বরাদ্দ অপ্টিমাইজেশন:</tspan> কোন ওয়ার্ড বা এলাকায় সবচেয়ে বেশি রাস্তা ভাঙা বা ড্রেনেজ সমস্যা, তার বাস্তব ডেটাভিত্তিক উন্নয়ন বাজেট প্রণয়ন।</text>
+    <text x="20" y="92" fill="#1E3A8A" font-size="11">• <tspan font-weight="bold">জনগণের বিশ্বাস পুনর্গঠন:</tspan> সমাধানকৃত প্রতিটি কাজের ডিজিটাল প্রমাণক উন্মুক্ত থাকায় নাগরিক ও প্রশাসনের মধ্যে পারস্পরিক আস্থা বৃদ্ধি পাবে।</text>
+    <text x="20" y="112" fill="#047857" font-size="10.5" font-weight="bold">দাবিত্যাগ: এই আর্কিটেকচারটি একটি কৌশলগত প্রস্তাবনা। বর্তমান সোর্স কোডে পাইলট রাউটিং ও ডেমো অথরাইজেশন ছাড়া অফিশিয়াল সরকারি এপিআই যুক্ত নেই।</text>
+  </g>
+</svg>

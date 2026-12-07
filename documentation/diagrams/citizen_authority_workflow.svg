@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="navGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14213D"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <filter id="shadow2" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2563EB" />
+    </marker>
+    <marker id="arrTeal2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0F766E" />
+    </marker>
+  </defs>
+
+  <!-- Title Card -->
+  <rect x="30" y="20" width="940" height="65" rx="8" fill="url(#navGrad2)" filter="url(#shadow2)"/>
+  <text x="50" y="50" fill="#FFFFFF" font-size="20" font-weight="700">নাগরিক থেকে কর্তৃপক্ষ: পূর্ণাঙ্গ অভিযোগ ও সমাধান কার্যপ্রবাহ (Citizen-to-Authority Workflow)</text>
+  <text x="50" y="70" fill="#93C5FD" font-size="12.5">রিপোর্ট দাখিল, এআই ট্রায়াজ, এখতিয়ার বণ্টন, ফিল্ড মেরামত এবং দ্বি-পক্ষীয় যাচাইয়ের জীবনচক্র</text>
+
+  <!-- Workflow Steps -->
+  <!-- Step 1: Citizen Submission -->
+  <g transform="translate(40, 110)">
+    <rect width="165" height="180" rx="10" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2" filter="url(#shadow2)"/>
+    <circle cx="82" cy="35" r="20" fill="#2563EB"/>
+    <text x="82" y="42" fill="#FFFFFF" font-size="16" font-weight="bold" text-anchor="middle">১</text>
+    <text x="82" y="75" fill="#1E3A8A" font-size="14" font-weight="700" text-anchor="middle">নাগরিক দাখিল</text>
+    <text x="15" y="98" fill="#1E3A8A" font-size="11.5">• ছবি তোলা ও আপলোড</text>
+    <text x="15" y="116" fill="#1E3A8A" font-size="11.5">• জিপিএস অবস্থান নির্ণয়</text>
+    <text x="15" y="134" fill="#1E3A8A" font-size="11.5">• সমস্যার সংক্ষিপ্ত বিবরণ</text>
+    <text x="15" y="152" fill="#1E3A8A" font-size="11.5">• গোপনীয়তা টোকেন সৃষ্টি</text>
+    <text x="82" y="172" fill="#2563EB" font-size="10" font-weight="600" text-anchor="middle">[Submitted]</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="205" y1="200" x2="235" y2="200" stroke="#2563EB" stroke-width="3" marker-end="url(#arr2)"/>
+
+  <!-- Step 2: AI Triage -->
+  <g transform="translate(235, 110)">
+    <rect width="165" height="180" rx="10" fill="#F3E8FF" stroke="#8E75B2" stroke-width="2" filter="url(#shadow2)"/>
+    <circle cx="82" cy="35" r="20" fill="#7C3AED"/>
+    <text x="82" y="42" fill="#FFFFFF" font-size="16" font-weight="bold" text-anchor="middle">২</text>
+    <text x="82" y="75" fill="#5B21B6" font-size="14" font-weight="700" text-anchor="middle">এআই ট্রায়াজ ও যাচাই</text>
+    <text x="15" y="98" fill="#5B21B6" font-size="11.5">• Gemini মাল্টিমোডাল</text>
+    <text x="15" y="116" fill="#5B21B6" font-size="11.5">• ক্যাটাগরি ও তীব্রতা</text>
+    <text x="15" y="134" fill="#5B21B6" font-size="11.5">• নিরাপত্তা ঝুঁকি ফ্ল্যাগ</text>
+    <text x="15" y="152" fill="#5B21B6" font-size="11.5">• স্কোরিং (০-১০০)</text>
+    <text x="82" y="172" fill="#7C3AED" font-size="10" font-weight="600" text-anchor="middle">[Needs Review / Assigned]</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="400" y1="200" x2="430" y2="200" stroke="#2563EB" stroke-width="3" marker-end="url(#arr2)"/>
+
+  <!-- Step 3: Routing Engine -->
+  <g transform="translate(430, 110)">
+    <rect width="165" height="180" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="2" filter="url(#shadow2)"/>
+    <circle cx="82" cy="35" r="20" fill="#059669"/>
+    <text x="82" y="42" fill="#FFFFFF" font-size="16" font-weight="bold" text-anchor="middle">৩</text>
+    <text x="82" y="75" fill="#065F46" font-size="14" font-weight="700" text-anchor="middle">কর্তৃপক্ষ রাউটিং</text>
+    <text x="15" y="98" fill="#065F46" font-size="11.5">• এরিয়া ও ভৌগোলিক চেক</text>
+    <text x="15" y="116" fill="#065F46" font-size="11.5">• সংস্থা বরাদ্দ (CCC/WASA)</text>
+    <text x="15" y="134" fill="#065F46" font-size="11.5">• দ্ব্যর্থতা যাচাই (RHD/হাইজ)</text>
+    <text x="15" y="152" fill="#065F46" font-size="11.5">• কর্মকর্তা ইনবক্সে প্রেরণ</text>
+    <text x="82" y="172" fill="#059669" font-size="10" font-weight="600" text-anchor="middle">[Assigned / Acknowledged]</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="595" y1="200" x2="625" y2="200" stroke="#2563EB" stroke-width="3" marker-end="url(#arr2)"/>
+
+  <!-- Step 4: Field Operations -->
+  <g transform="translate(625, 110)">
+    <rect width="165" height="180" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2" filter="url(#shadow2)"/>
+    <circle cx="82" cy="35" r="20" fill="#EA580C"/>
+    <text x="82" y="42" fill="#FFFFFF" font-size="16" font-weight="bold" text-anchor="middle">৪</text>
+    <text x="82" y="75" fill="#9A3412" font-size="14" font-weight="700" text-anchor="middle">ফিল্ড অপারেশন ও কাজ</text>
+    <text x="15" y="98" fill="#9A3412" font-size="11.5">• কর্মকর্তা স্বীকৃতি প্রদান</text>
+    <text x="15" y="116" fill="#9A3412" font-size="11.5">• কাজ শুরু (In Progress)</text>
+    <text x="15" y="134" fill="#9A3412" font-size="11.5">• ঠিকাদার/দল মোতায়েন</text>
+    <text x="15" y="152" fill="#9A3412" font-size="11.5">• প্রোগ্রেস লগিং ও আপডেট</text>
+    <text x="82" y="172" fill="#EA580C" font-size="10" font-weight="600" text-anchor="middle">[In Progress]</text>
+  </g>
+
+  <!-- Arrow 4 -> 5 -->
+  <line x1="790" y1="200" x2="820" y2="200" stroke="#2563EB" stroke-width="3" marker-end="url(#arr2)"/>
+
+  <!-- Step 5: Evidence Upload -->
+  <g transform="translate(820, 110)">
+    <rect width="150" height="180" rx="10" fill="#FEF2F2" stroke="#DC2626" stroke-width="2" filter="url(#shadow2)"/>
+    <circle cx="75" cy="35" r="20" fill="#DC2626"/>
+    <text x="75" y="42" fill="#FFFFFF" font-size="16" font-weight="bold" text-anchor="middle">৫</text>
+    <text x="75" y="75" fill="#991B1B" font-size="13" font-weight="700" text-anchor="middle">সমাধানের প্রমাণ আপলোড</text>
+    <text x="12" y="98" fill="#991B1B" font-size="11">• কাজের পর (After) ছবি</text>
+    <text x="12" y="116" fill="#991B1B" font-size="11">• সাইনড মেটাডাটা ও নোট</text>
+    <text x="12" y="134" fill="#991B1B" font-size="11">• ক্লাউডিনারি সিকিউর</text>
+    <text x="12" y="152" fill="#991B1B" font-size="11">• যাচাই কিউতে প্রেরণ</text>
+    <text x="75" y="172" fill="#DC2626" font-size="10" font-weight="600" text-anchor="middle">[Evidence Uploaded]</text>
+  </g>
+
+  <!-- Down & Return Flow (Verification and Resolution) -->
+  <!-- Step 6: Two-Party Verification & Closure -->
+  <g transform="translate(235, 330)">
+    <rect width="530" height="150" rx="12" fill="#F8FAFC" stroke="#0F766E" stroke-width="2.5" filter="url(#shadow2)"/>
+    <rect width="530" height="35" rx="12" fill="#0F766E"/>
+    <rect y="25" width="530" height="10" fill="#0F766E"/>
+    <text x="265" y="24" fill="#FFFFFF" font-size="14.5" font-weight="bold" text-anchor="middle">৬. দ্বি-পক্ষীয় সমাধান যাচাই ও চূড়ান্ত নিষ্পত্তি (Two-Party Verification &amp; Audit Seal)</text>
+
+    <!-- Sub boxes -->
+    <g transform="translate(20, 50)">
+      <rect width="235" height="85" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="15" y="24" fill="#14213D" font-size="12" font-weight="bold">ক. নাগরিক যাচাই (Citizen Track)</text>
+      <text x="15" y="42" fill="#64748B" font-size="10.5">• ইন্টারেক্টিভ Before/After স্লাইডার</text>
+      <text x="15" y="58" fill="#64748B" font-size="10.5">• সম্মতি ("Resolved") অথবা আপত্তি</text>
+      <text x="15" y="74" fill="#059669" font-size="10.5">✓ অসন্তুষ্ট হলে পুনঃউন্মুক্ত (Reopened)</text>
+    </g>
+
+    <g transform="translate(275, 50)">
+      <rect width="235" height="85" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="15" y="24" fill="#14213D" font-size="12" font-weight="bold">খ. অ্যাডমিন যাচাই (Admin Queue)</text>
+      <text x="15" y="42" fill="#64748B" font-size="10.5">• ফটোর সত্যতা ও কোয়ালিটি নিরীক্ষা</text>
+      <text x="15" y="58" fill="#64748B" font-size="10.5">• চূড়ান্ত অনুমোদন ও ক্লোজার সিল</text>
+      <text x="15" y="74" fill="#2563EB" font-size="10.5">✓ SHA-256 অডিট লিঙ্ক জেনারেশন</text>
+    </g>
+  </g>
+
+  <!-- Final Receipt and Closure -->
+  <g transform="translate(40, 330)">
+    <rect width="165" height="150" rx="10" fill="#ECFDF5" stroke="#10B981" stroke-width="2" filter="url(#shadow2)"/>
+    <circle cx="82" cy="30" r="18" fill="#10B981"/>
+    <text x="82" y="36" fill="#FFFFFF" font-size="15" font-weight="bold" text-anchor="middle">✓</text>
+    <text x="82" y="65" fill="#065F46" font-size="13.5" font-weight="700" text-anchor="middle">নিষ্পত্তি ও রসিদ</text>
+    <text x="15" y="86" fill="#047857" font-size="10.5">• স্ট্যাটাস: Resolved</text>
+    <text x="15" y="102" fill="#047857" font-size="10.5">• জবাবদিহিতা রসিদ তৈরি</text>
+    <text x="15" y="118" fill="#047857" font-size="10.5">• পাবলিক ম্যাপে সবুজ চিহ্নিত</text>
+    <text x="15" y="134" fill="#047857" font-size="10.5">• অডিট ট্রেইলে স্থায়ী সংরক্ষণ</text>
+  </g>
+
+  <!-- Connecting Lines for feedback loops -->
+  <path d="M 895 290 L 895 405 L 765 405" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-dasharray="5,5" marker-end="url(#arrTeal2)"/>
+  <line x1="235" y1="405" x2="205" y2="405" stroke="#10B981" stroke-width="2.5" marker-end="url(#arrTeal2)"/>
+
+  <!-- Reopen Branch -->
+  <path d="M 350 480 L 350 530 L 122 530 L 122 290" fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="4,4" marker-end="url(#arr2)"/>
+  <text x="240" y="522" fill="#DC2626" font-size="11" font-weight="bold">নাগরিক অসন্তুষ্টিতে পুনঃউন্মুক্ত [Reopened - Needs Review]</text>
+
+  <!-- Legend -->
+  <rect x="40" y="565" width="920" height="35" rx="6" fill="#F1F5F9"/>
+  <text x="55" y="587" fill="#475569" font-size="11.5">সংকেত: <tspan fill="#2563EB" font-weight="bold">নীল তীর</tspan> = স্ট্যান্ডার্ড প্রগতিশীল প্রবাহ | <tspan fill="#0F766E" font-weight="bold">সবুজ ড্যাশ লাইন</tspan> = যাচাই ও অনুমোদন চক্র | <tspan fill="#DC2626" font-weight="bold">লাল ড্যাশ লাইন</tspan> = নাগরিক বিরোধে পুনঃউন্মুক্ত প্রবাহ</text>
+</svg>

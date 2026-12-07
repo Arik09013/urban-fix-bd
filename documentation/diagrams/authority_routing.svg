@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="tealGrad7" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+    <filter id="sh7" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arr7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0F766E" />
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <rect x="30" y="20" width="940" height="65" rx="8" fill="url(#tealGrad7)" filter="url(#sh7)"/>
+  <text x="50" y="50" fill="#FFFFFF" font-size="20" font-weight="700">ভৌগোলিক অবস্থানভিত্তিক সংস্থা রাউটিং ইঞ্জিন (Authority Routing)</text>
+  <text x="50" y="70" fill="#CCFBF1" font-size="12.5">চট্টগ্রাম, ঢাকা উত্তর/দক্ষিণ, ওয়াসা, পিডিবি এবং সড়ক ও জনপথ (RHD) এখতিয়ার নির্ধারণ লজিক</text>
+
+  <!-- Inputs -->
+  <g transform="translate(40, 110)">
+    <rect width="200" height="200" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh7)"/>
+    <rect width="200" height="30" rx="8" fill="#0F766E"/>
+    <text x="100" y="21" fill="#FFFFFF" font-size="13" font-weight="bold" text-anchor="middle">ইনপুট ডাটা (Input Data)</text>
+    <text x="15" y="55" fill="#14213D" font-size="11.5" font-weight="bold">নাগরিক প্রদানকৃত তথ্য:</text>
+    <text x="15" y="78" fill="#4B5563" font-size="11">• Latitude ও Longitude</text>
+    <text x="15" y="98" fill="#4B5563" font-size="11">• এলাকা/ঠিকানা (Area text)</text>
+    <text x="15" y="118" fill="#4B5563" font-size="11">• এআই বা নাগরিক ক্যাটাগরি</text>
+    <text x="15" y="138" fill="#4B5563" font-size="11">• অভিযোগের বিস্তারিত শব্দ</text>
+    <text x="15" y="165" fill="#0F766E" font-size="11" font-weight="bold">জিআইএস রিভার্স জিওকোডিং:</text>
+    <text x="15" y="185" fill="#64748B" font-size="10.5">ওপেনস্ট্রিটম্যাপ ও বাউন্ডিং বক্স</text>
+  </g>
+
+  <line x1="240" y1="210" x2="275" y2="210" stroke="#0F766E" stroke-width="2.5" marker-end="url(#arr7)"/>
+
+  <!-- Decision Core: Ambiguity Check -->
+  <g transform="translate(275, 110)">
+    <rect width="280" height="200" rx="8" fill="#FFF7ED" stroke="#F97316" stroke-width="2" filter="url(#sh7)"/>
+    <rect width="280" height="30" rx="8" fill="#EA580C"/>
+    <text x="140" y="21" fill="#FFFFFF" font-size="13" font-weight="bold" text-anchor="middle">এখতিয়ার দ্ব্যর্থতা যাচাই (Ambiguity Filter)</text>
+    <text x="15" y="55" fill="#9A3412" font-size="11.5" font-weight="bold">_detect_responsibility_ambiguity</text>
+    <text x="15" y="78" fill="#7C2D12" font-size="10.5">• হাইওয়ে/ফ্লাইওভার/বন্দর সড়ক? -> RHD/CPA</text>
+    <text x="15" y="98" fill="#7C2D12" font-size="10.5">• মাটির নিচের পয়ঃনিষ্কাশন? -> WASA</text>
+    <text x="15" y="118" fill="#7C2D12" font-size="10.5">• হাই-ভোল্টেজ গ্রিড/ট্রান্সফরমার? -> BPDB</text>
+    <text x="15" y="145" fill="#DC2626" font-size="11" font-weight="bold">যদি দ্ব্যর্থতা শনাক্ত হয়:</text>
+    <text x="15" y="165" fill="#B91C1C" font-size="10.5">ভুল সিটি করপোরেশনে অটো-রাউট ব্লক!</text>
+    <text x="15" y="183" fill="#B91C1C" font-size="10.5">review_type="routing_uncertain" (অ্যাডমিন)</text>
+  </g>
+
+  <line x1="555" y1="210" x2="590" y2="210" stroke="#0F766E" stroke-width="2.5" marker-end="url(#arr7)"/>
+
+  <!-- Routing Registry Resolution -->
+  <g transform="translate(590, 110)">
+    <rect width="370" height="200" rx="8" fill="#ECFDF5" stroke="#10B981" stroke-width="2" filter="url(#sh7)"/>
+    <rect width="370" height="30" rx="8" fill="#059669"/>
+    <text x="185" y="21" fill="#FFFFFF" font-size="13" font-weight="bold" text-anchor="middle">সংস্থা ও বিভাগ নির্ধারণ (Registry Matching)</text>
+
+    <!-- Sub split -->
+    <g transform="translate(10, 42)">
+      <rect width="170" height="145" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="10" y="20" fill="#065F46" font-size="11" font-weight="bold">ভৌগোলিক এখতিয়ার:</text>
+      <text x="10" y="40" fill="#4B5563" font-size="10">• CCC: আগ্রাবাদ, জিইসি,</text>
+      <text x="10" y="55" fill="#4B5563" font-size="10">  মুরাদপুর, হালিশহর, চকবাজার</text>
+      <text x="10" y="75" fill="#4B5563" font-size="10">• DNCC: উত্তরা, গুলশান,</text>
+      <text x="10" y="90" fill="#4B5563" font-size="10">  বনানী, মিরপুর, বাড্ডা</text>
+      <text x="10" y="110" fill="#4B5563" font-size="10">• DSCC: ধানমন্ডি, মতিঝিল,</text>
+      <text x="10" y="125" fill="#4B5563" font-size="10">  শাহবাগ, পল্টন, লালবাগ</text>
+    </g>
+
+    <g transform="translate(190, 42)">
+      <rect width="170" height="145" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/>
+      <text x="10" y="20" fill="#065F46" font-size="11" font-weight="bold">অভ্যন্তরীণ বিভাগ:</text>
+      <text x="10" y="40" fill="#4B5563" font-size="10">• Road -> Engineering</text>
+      <text x="10" y="60" fill="#4B5563" font-size="10">• Waste -> Conservancy</text>
+      <text x="10" y="80" fill="#4B5563" font-size="10">• Water -> CWASA / DWASA</text>
+      <text x="10" y="100" fill="#4B5563" font-size="10">• Drainage -> Flood Circle</text>
+      <text x="10" y="120" fill="#4B5563" font-size="10">• Light -> Electrical Div</text>
+      <text x="10" y="138" fill="#059669" font-size="9.5" font-weight="bold">স্ট্যাটাস: Assigned</text>
+    </g>
+  </g>
+
+  <!-- Pilot vs Production Note -->
+  <g transform="translate(40, 330)">
+    <rect width="920" height="240" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5" filter="url(#sh7)"/>
+    <text x="25" y="30" fill="#14213D" font-size="14.5" font-weight="bold">বাস্তবায়নের বর্তমান অবস্থা বনাম ভবিষ্যৎ পূর্ণাঙ্গ জিআইএস ইন্টিগ্রেশন</text>
+
+    <g transform="translate(25, 50)">
+      <rect width="425" height="165" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+      <text x="15" y="25" fill="#1E3A8A" font-size="13" font-weight="bold">বর্তমান পাইলট বাস্তবায়ন (সোর্স কোড প্রমাণিত)</text>
+      <text x="15" y="50" fill="#4B5563" font-size="11">• চট্টগ্রাম সিটি করপোরেশন (CCC) প্রধান পাইলট হিসেবে কনফিগার করা।</text>
+      <text x="15" y="70" fill="#4B5563" font-size="11">• ২৬টি প্রধান এলাকা কীওয়ার্ড এবং বাউন্ডিং বক্স দিয়ে ম্যাপিং।</text>
+      <text x="15" y="90" fill="#4B5563" font-size="11">• সংস্থাগুলির ডেটা স্ট্যাটাস: "pending_verification" হিসেবে চিহ্নিত।</text>
+      <text x="15" y="110" fill="#4B5563" font-size="11">• যাতে কোনো ভুল রাউটিং না হয়, সেজন্য কঠোর দ্ব্যর্থতা ফিল্টার সক্রিয়।</text>
+      <text x="15" y="130" fill="#0F766E" font-size="11" font-weight="bold">ফলাফল: ভুল সংস্থায় অযাচিত ফাইল যাওয়া কার্যকরভাবে রোধ হয়।</text>
+    </g>
+
+    <g transform="translate(470, 50)">
+      <rect width="425" height="165" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+      <text x="15" y="25" fill="#065F46" font-size="13" font-weight="bold">পরিকল্পিত ভবিষ্যৎ জাতীয় জিআইএস সম্প্রসারণ</text>
+      <text x="15" y="50" fill="#4B5563" font-size="11">• বাংলাদেশের ১২টি সিটি করপোরেশন এবং ৩২৯টি পৌরসভার ডিজিটাল বাউন্ডারি।</text>
+      <text x="15" y="70" fill="#4B5563" font-size="11">• ভূমি মন্ত্রণালয় ও রাজউকের অফিশিয়াল গেজেটেড ওয়ার্ড ম্যাপ ইন্টিগ্রেশন।</text>
+      <text x="15" y="90" fill="#4B5563" font-size="11">• সার্ভেয়ার অব বাংলাদেশ (SOB) জিআইএস শেপফাইল (Shapefile) সংযোগ।</text>
+      <text x="15" y="110" fill="#4B5563" font-size="11">• স্বয়ংক্রিয় ওয়ার্ড কাউন্সিলর এবং সংশ্লিষ্ট সহকারী প্রকৌশলী ট্যাগিং।</text>
+      <text x="15" y="130" fill="#2563EB" font-size="11" font-weight="bold">লক্ষ্য: জাতীয় পর্যায়ে স্বয়ংক্রিয় প্রাতিষ্ঠানিক জবাবদিহিতা নিশ্চিতকরণ।</text>
+    </g>
+  </g>
+</svg>

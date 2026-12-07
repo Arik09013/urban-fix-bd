@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="greenGrad6" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <filter id="sh6" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <rect x="30" y="20" width="940" height="65" rx="8" fill="url(#greenGrad6)" filter="url(#sh6)"/>
+  <text x="50" y="50" fill="#FFFFFF" font-size="20" font-weight="700">MongoDB ডাটাবেস আর্কিটেকচার ও স্কিমা সম্পর্ক (Database Architecture)</text>
+  <text x="50" y="70" fill="#A7F3D0" font-size="12.5">১৪টি কালেকশন, জিওস্পেশিয়াল 2dsphere ইনডেক্সিং, যৌগিক সার্চ অপ্টিমাইজেশন ও মেমোরি মিরর</text>
+
+  <!-- Central Complaints Schema -->
+  <g transform="translate(40, 105)">
+    <rect width="340" height="500" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="2" filter="url(#sh6)"/>
+    <rect width="340" height="38" rx="10" fill="#059669"/>
+    <text x="170" y="25" fill="#FFFFFF" font-size="15" font-weight="bold" text-anchor="middle">কালেকশন: complaints (প্রধান ডোমেন)</text>
+
+    <!-- Schema Fields -->
+    <text x="15" y="62" fill="#14213D" font-size="12" font-weight="bold">ফিল্ডের নাম</text>
+    <text x="200" y="62" fill="#14213D" font-size="12" font-weight="bold">ডাটা টাইপ / নোট</text>
+    <line x1="15" y1="70" x2="325" y2="70" stroke="#E2E8F0"/>
+
+    <text x="15" y="90" fill="#047857" font-size="11" font-weight="bold">complaint_id</text>
+    <text x="200" y="90" fill="#64748B" font-size="11">String (Unique PK, CMP-xxx)</text>
+
+    <text x="15" y="112" fill="#334155" font-size="11">category</text>
+    <text x="200" y="112" fill="#64748B" font-size="11">Enum (৭টি পৌর বিষয়)</text>
+
+    <text x="15" y="134" fill="#334155" font-size="11">severity</text>
+    <text x="200" y="134" fill="#64748B" font-size="11">Low | Med | High | Critical</text>
+
+    <text x="15" y="156" fill="#334155" font-size="11">status</text>
+    <text x="200" y="156" fill="#64748B" font-size="11">Enum (১২টি লাইফসাইকেল)</text>
+
+    <text x="15" y="178" fill="#334155" font-size="11">priority_score</text>
+    <text x="200" y="178" fill="#64748B" font-size="11">Integer (০ থেকে ১০০)</text>
+
+    <text x="15" y="200" fill="#334155" font-size="11">location</text>
+    <text x="200" y="200" fill="#64748B" font-size="11">Object (lat, lon, area, ward)</text>
+
+    <text x="15" y="222" fill="#047857" font-size="11" font-weight="bold">location_geo</text>
+    <text x="200" y="222" fill="#64748B" font-size="11">GeoJSON Point (2dsphere)</text>
+
+    <text x="15" y="244" fill="#334155" font-size="11">assigned_authority</text>
+    <text x="200" y="244" fill="#64748B" font-size="11">Object (id, name, dept)</text>
+
+    <text x="15" y="266" fill="#334155" font-size="11">image_url</text>
+    <text x="200" y="266" fill="#64748B" font-size="11">String (Cloudinary secure)</text>
+
+    <text x="15" y="288" fill="#334155" font-size="11">resolution_evidence</text>
+    <text x="200" y="288" fill="#64748B" font-size="11">Object (image, note, at)</text>
+
+    <text x="15" y="310" fill="#334155" font-size="11">status_history</text>
+    <text x="200" y="310" fill="#64748B" font-size="11">Array (তারিখ, নোট, কর্মকর্তা)</text>
+
+    <text x="15" y="332" fill="#334155" font-size="11">admin_verified</text>
+    <text x="200" y="332" fill="#64748B" font-size="11">Boolean (অ্যাডমিন সিল)</text>
+
+    <text x="15" y="354" fill="#334155" font-size="11">citizen_verified</text>
+    <text x="200" y="354" fill="#64748B" font-size="11">Boolean (নাগরিক সন্তুষ্টি)</text>
+
+    <text x="15" y="376" fill="#334155" font-size="11">safety_flag</text>
+    <text x="200" y="376" fill="#64748B" font-size="11">Boolean (জরুরি বিপদ)</text>
+
+    <text x="15" y="398" fill="#334155" font-size="11">created_at, updated_at</text>
+    <text x="200" y="398" fill="#64748B" font-size="11">DateTime (UTC)</text>
+
+    <!-- Key Indexes Box inside -->
+    <rect x="15" y="420" width="310" height="68" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="25" y="438" fill="#065F46" font-size="10.5" font-weight="bold">প্রধান ডাটাবেস ইনডেক্স (Indexed for Speed):</text>
+    <text x="25" y="455" fill="#047857" font-size="9.5">• 2dsphere: location_geo (দ্রুত মানচিত্র ও ক্লাস্টার)</text>
+    <text x="25" y="470" fill="#047857" font-size="9.5">• Compound: (status, priority_score, created_at)</text>
+    <text x="25" y="483" fill="#047857" font-size="9.5">• Compound: (category, severity, created_at)</text>
+  </g>
+
+  <!-- Connected Collections (Right side) -->
+  <!-- Audit Events -->
+  <g transform="translate(410, 105)">
+    <rect width="260" height="155" rx="8" fill="#FFFFFF" stroke="#8E75B2" stroke-width="1.5" filter="url(#sh6)"/>
+    <rect width="260" height="28" rx="8" fill="#7C3AED"/>
+    <text x="130" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">audit_events (ক্রিপ্টোগ্রাফিক শৃঙ্খল)</text>
+    <text x="15" y="48" fill="#14213D" font-size="10.5">event_id: String (AUD-xxx, Unique)</text>
+    <text x="15" y="66" fill="#14213D" font-size="10.5">entity_type: "complaint" | "contractor"</text>
+    <text x="15" y="84" fill="#14213D" font-size="10.5">entity_id: String (CMP-xxx)</text>
+    <text x="15" y="102" fill="#0F766E" font-size="10.5">event_hash: SHA-256 (বর্তমান ডেটা)</text>
+    <text x="15" y="120" fill="#2563EB" font-size="10.5">previous_event_hash: SHA-256 (পূর্ববর্তী)</text>
+    <text x="15" y="138" fill="#64748B" font-size="10">actor: user_id, role | created_at: UTC</text>
+  </g>
+
+  <!-- Users & Sessions -->
+  <g transform="translate(410, 280)">
+    <rect width="260" height="155" rx="8" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.5" filter="url(#sh6)"/>
+    <rect width="260" height="28" rx="8" fill="#2563EB"/>
+    <text x="130" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">users &amp; sessions (নিরাপত্তা)</text>
+    <text x="15" y="48" fill="#14213D" font-size="10.5">user_id, username, email (Unique)</text>
+    <text x="15" y="66" fill="#14213D" font-size="10.5">password_hash: PBKDF2 salt:hash</text>
+    <text x="15" y="84" fill="#14213D" font-size="10.5">role: admin | officer | contractor</text>
+    <text x="15" y="102" fill="#14213D" font-size="10.5">authority_id: AUTH-CCC | DNCC</text>
+    <text x="15" y="120" fill="#0F766E" font-size="10.5">sessions: token_hash, expires_at</text>
+    <text x="15" y="138" fill="#DC2626" font-size="10">TTL Index: মেয়াদোত্তীর্ণ সেশন অটো ডিলিট</text>
+  </g>
+
+  <!-- Contractors & Offers -->
+  <g transform="translate(700, 105)">
+    <rect width="260" height="155" rx="8" fill="#FFFFFF" stroke="#EA580C" stroke-width="1.5" filter="url(#sh6)"/>
+    <rect width="260" height="28" rx="8" fill="#EA580C"/>
+    <text x="130" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">contractors &amp; offers</text>
+    <text x="15" y="48" fill="#14213D" font-size="10.5">contractor_id: CON-xxx (পৌর অনুমোদিত)</text>
+    <text x="15" y="66" fill="#14213D" font-size="10.5">trade_license_number, categories</text>
+    <text x="15" y="84" fill="#14213D" font-size="10.5">performance_score, rating (1-5)</text>
+    <text x="15" y="102" fill="#14213D" font-size="10.5">offer_id: OFF-xxx (Unique)</text>
+    <text x="15" y="120" fill="#14213D" font-size="10.5">complaint_id, bid_amount_bdt</text>
+    <text x="15" y="138" fill="#64748B" font-size="10">status: pending | accepted | rejected</text>
+  </g>
+
+  <!-- Repair Requests & Volunteer Initiatives -->
+  <g transform="translate(700, 280)">
+    <rect width="260" height="155" rx="8" fill="#FFFFFF" stroke="#0F766E" stroke-width="1.5" filter="url(#sh6)"/>
+    <rect width="260" height="28" rx="8" fill="#0F766E"/>
+    <text x="130" y="19" fill="#FFFFFF" font-size="12" font-weight="bold" text-anchor="middle">repair_requests (যুব নাগরিক উদ্যোগ)</text>
+    <text x="15" y="48" fill="#14213D" font-size="10.5">request_id: REQ-xxx (নাগরিক উদ্যোগ)</text>
+    <text x="15" y="66" fill="#14213D" font-size="10.5">complaint_id, applicant_user_id</text>
+    <text x="15" y="84" fill="#14213D" font-size="10.5">proposed_cost_bdt, cleanup_plan</text>
+    <text x="15" y="102" fill="#DC2626" font-size="10.5">safety_check: বিপজ্জনক কাজে নিষিদ্ধ</text>
+    <text x="15" y="120" fill="#059669" font-size="10.5">proof_image_url: কাজের প্রমাণক</text>
+    <text x="15" y="138" fill="#64748B" font-size="10">fund_status: pledged | released</text>
+  </g>
+
+  <!-- Other Utility Collections at Bottom -->
+  <g transform="translate(410, 455)">
+    <rect width="550" height="150" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5" filter="url(#sh6)"/>
+    <text x="20" y="25" fill="#14213D" font-size="13" font-weight="bold">অন্যান্য বিশেষায়িত নো-এসকিউএল কালেকশন ও ইউটিলিটি</text>
+    <text x="20" y="50" fill="#4B5563" font-size="11">• <tspan font-weight="bold">report_owners:</tspan> টোকেন হ্যাশ দিয়ে নাগরিকের লগইন ছাড়া ট্র্যাকিং ও প্রমাণপত্র এডিট অধিকার।</text>
+    <text x="20" y="70" fill="#4B5563" font-size="11">• <tspan font-weight="bold">idempotency_keys:</tspan> নেটওয়ার্ক ডাবল ক্লিকে ডুপ্লিকেট রিপোর্ট রোধ (TTL ২ দিন)।</text>
+    <text x="20" y="90" fill="#4B5563" font-size="11">• <tspan font-weight="bold">discussions &amp; discussion_votes:</tspan> নাগরিক কমিউনিটি ফোরাম ও পাবলিক মতামত।</text>
+    <text x="20" y="110" fill="#4B5563" font-size="11">• <tspan font-weight="bold">geocoding_cache:</tspan> ওপেনস্ট্রিটম্যাপ ও রিভার্স জিওকোডিং এপিআই কল সীমিতকরণ ক্যাশ।</text>
+    <text x="20" y="130" fill="#4B5563" font-size="11">• <tspan font-weight="bold">login_attempts:</tspan> ব্রুট-ফোর্স হ্যাকিং প্রতিরোধে আইপি ও ইউজারভিত্তিক লগইন ট্রাই ট্র্যাকার।</text>
+  </g>
+</svg>

@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 680" width="100%" height="100%" style="background:#ffffff; font-family:'Segoe UI', 'Noto Sans Bengali', Arial, sans-serif;">
+  <defs>
+    <linearGradient id="navGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14213D"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F766E"/>
+      <stop offset="100%" stop-color="#115E59"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2563EB" />
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#0F766E" />
+    </marker>
+  </defs>
+
+  <!-- Title Card -->
+  <rect x="30" y="20" width="940" height="70" rx="10" fill="url(#navGrad)" filter="url(#shadow)"/>
+  <text x="50" y="52" fill="#FFFFFF" font-size="22" font-weight="700">Urban Fix BD: সার্বিক সিস্টেম আর্কিটেকচার (Overall System Architecture)</text>
+  <text x="50" y="74" fill="#93C5FD" font-size="13">নাগরিক রিপোর্ট গ্রহণ থেকে এআই ট্রায়াজ, রাউটিং এবং দ্বি-পক্ষীয় সমাধান যাচাইয়ের প্রযুক্তিগত কাঠামো</text>
+
+  <!-- Layer 1: Client / Presentation Layer -->
+  <rect x="30" y="110" width="220" height="540" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="30" y="110" width="220" height="42" rx="12" fill="url(#blueGrad)"/>
+  <rect x="30" y="140" width="220" height="12" fill="url(#blueGrad)"/>
+  <text x="140" y="136" fill="#FFFFFF" font-size="15" font-weight="700" text-anchor="middle">ক্লায়েন্ট স্তর (Frontend)</text>
+
+  <!-- Client components -->
+  <g transform="translate(45, 170)">
+    <rect width="190" height="70" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="15" y="28" fill="#14213D" font-size="14" font-weight="700">নাগরিক রিপোর্ট পোর্টাল</text>
+    <text x="15" y="46" fill="#64748B" font-size="11">React 19 + Tailwind CSS</text>
+    <text x="15" y="60" fill="#2563EB" font-size="10">ছবি আপলোড ও লাইভ প্রিভিউ</text>
+  </g>
+
+  <g transform="translate(45, 255)">
+    <rect width="190" height="70" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="15" y="28" fill="#14213D" font-size="14" font-weight="700">ট্র্যাকিং ও রসিদ ভিউ</text>
+    <text x="15" y="46" fill="#64748B" font-size="11">পাবলিক স্ট্যাটাস টাইমলাইন</text>
+    <text x="15" y="60" fill="#2563EB" font-size="10">SHA-256 জবাবদিহিতা রসিদ</text>
+  </g>
+
+  <g transform="translate(45, 340)">
+    <rect width="190" height="70" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="15" y="28" fill="#14213D" font-size="14" font-weight="700">লাইভ পাবলিক ম্যাপ</text>
+    <text x="15" y="46" fill="#64748B" font-size="11">Leaflet 1.9.4 ইন্টিগ্রেশন</text>
+    <text x="15" y="60" fill="#2563EB" font-size="10">ক্লাস্টার ও ফিল্টারিং</text>
+  </g>
+
+  <g transform="translate(45, 425)">
+    <rect width="190" height="70" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="15" y="28" fill="#14213D" font-size="14" font-weight="700">কর্তৃপক্ষ ড্যাশবোর্ড</text>
+    <text x="15" y="46" fill="#64748B" font-size="11">AdminVerificationView</text>
+    <text x="15" y="60" fill="#2563EB" font-size="10">WorkHistory &amp; Evidence</text>
+  </g>
+
+  <g transform="translate(45, 510)">
+    <rect width="190" height="120" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="15" y="25" fill="#14213D" font-size="13" font-weight="700">হোস্টিং ও ক্লায়েন্ট পরিবেশ</text>
+    <text x="15" y="45" fill="#0F766E" font-size="11">✓ Vercel SPA Hosting</text>
+    <text x="15" y="65" fill="#0F766E" font-size="11">✓ Vite 8 Bundler</text>
+    <text x="15" y="85" fill="#0F766E" font-size="11">✓ Vercel API Rewrites (/api/*)</text>
+    <text x="15" y="105" fill="#0F766E" font-size="11">✓ Lucide Icons + PWA SW</text>
+  </g>
+
+  <!-- Layer 2: API & Backend Core -->
+  <rect x="290" y="110" width="370" height="540" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="290" y="110" width="370" height="42" rx="12" fill="url(#navGrad)"/>
+  <rect x="290" y="140" width="370" height="12" fill="url(#navGrad)"/>
+  <text x="475" y="136" fill="#FFFFFF" font-size="15" font-weight="700" text-anchor="middle">ব্যাকএন্ড ও লজিক ইঞ্জিন (FastAPI Engine)</text>
+
+  <!-- Backend Sub-modules -->
+  <g transform="translate(305, 165)">
+    <rect width="340" height="60" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+    <text x="15" y="24" fill="#1E3A8A" font-size="13" font-weight="700">REST API Gateway (১৫টি রাউটার মডিউল, ৫৫টি এন্ডপয়েন্ট)</text>
+    <text x="15" y="44" fill="#3B82F6" font-size="11">FastAPI, Pydantic 2.10, CORS, Cookie Session, CSRF Protection</text>
+  </g>
+
+  <g transform="translate(305, 235)">
+    <rect width="162" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="10" y="22" fill="#14213D" font-size="12" font-weight="700">রাউটিং ইঞ্জিন</text>
+    <text x="10" y="40" fill="#64748B" font-size="10">services/routing</text>
+    <text x="10" y="55" fill="#0F766E" font-size="9.5">এখতিয়ার নির্ণয় (CCC/DNCC)</text>
+    <text x="10" y="68" fill="#DC2626" font-size="9.5">দ্ব্যর্থতা যাচাই (Ambiguity)</text>
+  </g>
+
+  <g transform="translate(483, 235)">
+    <rect width="162" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="10" y="22" fill="#14213D" font-size="12" font-weight="700">অগ্রাধিকার স্কোরিং</text>
+    <text x="10" y="40" fill="#64748B" font-size="10">services/priority.py</text>
+    <text x="10" y="55" fill="#2563EB" font-size="9.5">০-১০০ গানিতিক স্কোর</text>
+    <text x="10" y="68" fill="#64748B" font-size="9.5">তীব্রতা + সময় + ঘনত্ব + ঝুঁকি</text>
+  </g>
+
+  <g transform="translate(305, 320)">
+    <rect width="162" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="10" y="22" fill="#14213D" font-size="12" font-weight="700">লাইফসাইকেল মেশিন</text>
+    <text x="10" y="40" fill="#64748B" font-size="10">services/lifecycle.py</text>
+    <text x="10" y="55" fill="#0F766E" font-size="9.5">১২টি নিয়ন্ত্রিত স্ট্যাটাস</text>
+    <text x="10" y="68" fill="#64748B" font-size="9.5">অবৈধ ট্রানজিশন ব্লক</text>
+  </g>
+
+  <g transform="translate(483, 320)">
+    <rect width="162" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="10" y="22" fill="#14213D" font-size="12" font-weight="700">নিরাপত্তা ও প্রাইভেসি</text>
+    <text x="10" y="40" fill="#64748B" font-size="10">services/privacy.py</text>
+    <text x="10" y="55" fill="#2563EB" font-size="9.5">ফোন/NID ফিল্টারিং</text>
+    <text x="10" y="68" fill="#64748B" font-size="9.5">লোকেশন রাউন্ডিং (~১১০মি)</text>
+  </g>
+
+  <g transform="translate(305, 405)">
+    <rect width="162" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="10" y="22" fill="#14213D" font-size="12" font-weight="700">অডিট ট্রেইল শৃঙ্খল</text>
+    <text x="10" y="40" fill="#64748B" font-size="10">services/audit.py</text>
+    <text x="10" y="55" fill="#0F766E" font-size="9.5">SHA-256 লিঙ্কড পয়েন্টার</text>
+    <text x="10" y="68" fill="#64748B" font-size="9.5">অপরিবর্তনযোগ্য ইতিহাস</text>
+  </g>
+
+  <g transform="translate(483, 405)">
+    <rect width="162" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="10" y="22" fill="#14213D" font-size="12" font-weight="700">স্বেচ্ছাসেবক সুরক্ষা</text>
+    <text x="10" y="40" fill="#64748B" font-size="10">volunteer_safety.py</text>
+    <text x="10" y="55" fill="#DC2626" font-size="9.5">উচ্চঝুঁকি কাজ নিষিদ্ধ</text>
+    <text x="10" y="68" fill="#64748B" font-size="9.5">গ্যাস/বিদ্যুৎ/ম্যানহোল বাধা</text>
+  </g>
+
+  <g transform="translate(305, 490)">
+    <rect width="340" height="60" rx="6" fill="#ECFDF5" stroke="#A7F3D0"/>
+    <text x="15" y="24" fill="#065F46" font-size="13" font-weight="700">দ্বি-মোড ডাটা পারসিস্টেন্স (CivicRepository)</text>
+    <text x="15" y="44" fill="#047857" font-size="11">MongoDB Async Motor ড্রাইভার + ইন-মেমোরি ডিকশনারি অটো-ফলব্যাক</text>
+  </g>
+
+  <g transform="translate(305, 560)">
+    <rect width="340" height="75" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+    <text x="15" y="22" fill="#14213D" font-size="12" font-weight="700">হোস্টিং ও কনটেইনার ইঞ্জিন</text>
+    <text x="15" y="40" fill="#64748B" font-size="11">✓ Render Web Service (Multi-stage Dockerfile)</text>
+    <text x="15" y="56" fill="#64748B" font-size="11">✓ Python 3.12-slim + Uvicorn ASGI Server</text>
+    <text x="15" y="70" fill="#64748B" font-size="10.5">✓ Health Check: /api/health</text>
+  </g>
+
+  <!-- Layer 3: External Services & Data Store -->
+  <rect x="700" y="110" width="270" height="540" rx="12" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="700" y="110" width="270" height="42" rx="12" fill="url(#tealGrad)"/>
+  <rect x="700" y="140" width="270" height="12" fill="url(#tealGrad)"/>
+  <text x="835" y="136" fill="#FFFFFF" font-size="15" font-weight="700" text-anchor="middle">ক্লাউড ও কৃত্রিম বুদ্ধিমত্তা সার্ভিস</text>
+
+  <!-- External AI -->
+  <g transform="translate(715, 170)">
+    <rect width="240" height="110" rx="8" fill="#FFFFFF" stroke="#8E75B2" stroke-width="1.5"/>
+    <rect width="240" height="28" rx="8" fill="#F3E8FF"/>
+    <text x="15" y="19" fill="#6B21A8" font-size="13" font-weight="700">Google Gemini AI</text>
+    <text x="15" y="48" fill="#14213D" font-size="12" font-weight="600">মডেল: gemini-3.5-flash-lite</text>
+    <text x="15" y="66" fill="#64748B" font-size="11">• মাল্টিমোডাল ইমেজ ও টেক্সট ট্রায়াজ</text>
+    <text x="15" y="82" fill="#64748B" font-size="11">• স্ট্রাকচার্ড JSON Pydantic স্কিমা</text>
+    <text x="15" y="98" fill="#0F766E" font-size="10.5">• ফলব্যাক হিউরিস্টিক ব্যাকআপ</text>
+  </g>
+
+  <!-- External DB -->
+  <g transform="translate(715, 300)">
+    <rect width="240" height="115" rx="8" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5"/>
+    <rect width="240" height="28" rx="8" fill="#ECFDF5"/>
+    <text x="15" y="19" fill="#065F46" font-size="13" font-weight="700">MongoDB Atlas</text>
+    <text x="15" y="48" fill="#14213D" font-size="12" font-weight="600">ক্লাউড NoSQL ডাটাবেস</text>
+    <text x="15" y="66" fill="#64748B" font-size="11">• ১৪টি প্রধান কালেকশন</text>
+    <text x="15" y="82" fill="#64748B" font-size="11">• 2dsphere জিওস্পেশিয়াল ইনডেক্স</text>
+    <text x="15" y="98" fill="#64748B" font-size="11">• TTL ও যৌগিক ইউনিক ইনডেক্স</text>
+    <text x="15" y="111" fill="#64748B" font-size="9.5">• সেভারিটি ও স্ট্যাটাস অপ্টিমাইজেশন</text>
+  </g>
+
+  <!-- External Media Storage -->
+  <g transform="translate(715, 435)">
+    <rect width="240" height="95" rx="8" fill="#FFFFFF" stroke="#0284C7" stroke-width="1.5"/>
+    <rect width="240" height="28" rx="8" fill="#E0F2FE"/>
+    <text x="15" y="19" fill="#0369A1" font-size="13" font-weight="700">Cloudinary / Local Storage</text>
+    <text x="15" y="48" fill="#14213D" font-size="12" font-weight="600">নিরাপদ প্রমাণক স্টোরেজ</text>
+    <text x="15" y="66" fill="#64748B" font-size="11">• ছবি অপ্টিমাইজেশন ও ম্যাজিক বাইট</text>
+    <text x="15" y="82" fill="#64748B" font-size="11">• সাইনড ইউআরএল ও এনক্রিপশন</text>
+  </g>
+
+  <!-- External Payment / Future -->
+  <g transform="translate(715, 545)">
+    <rect width="240" height="85" rx="8" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+    <rect width="240" height="28" rx="8" fill="#FEF3C7"/>
+    <text x="15" y="19" fill="#B45309" font-size="13" font-weight="700">গেমিং ও পেমেন্ট গেটওয়ে</text>
+    <text x="15" y="48" fill="#14213D" font-size="11.5">• ডেমো / স্ট্রাইপ (কন্ট্রাক্টর এসক্রো)</text>
+    <text x="15" y="65" fill="#64748B" font-size="10.5">• বিকাশ / নগদ ইন্টিগ্রেশন (পরিকল্পিত)</text>
+    <text x="15" y="79" fill="#64748B" font-size="10.5">• হোয়াটসঅ্যাপ নোটিফিকেশন হুক</text>
+  </g>
+
+  <!-- Flow Arrows -->
+  <line x1="250" y1="200" x2="290" y2="200" stroke="#2563EB" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="270" y="192" font-size="9" fill="#2563EB" text-anchor="middle" font-weight="bold">HTTP/JSON</text>
+
+  <line x1="660" y1="220" x2="700" y2="220" stroke="#8E75B2" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="680" y="212" font-size="9" fill="#6B21A8" text-anchor="middle" font-weight="bold">AI API</text>
+
+  <line x1="660" y1="355" x2="700" y2="355" stroke="#10B981" stroke-width="2.5" marker-end="url(#arrowTeal)"/>
+  <text x="680" y="347" font-size="9" fill="#065F46" text-anchor="middle" font-weight="bold">Motor TCP</text>
+
+  <line x1="660" y1="480" x2="700" y2="480" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <text x="680" y="472" font-size="9" fill="#0369A1" text-anchor="middle" font-weight="bold">Media SDK</text>
+
+</svg>
